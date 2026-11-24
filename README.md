@@ -9,25 +9,27 @@ charts, capacity factors and Excel/CSV downloads. A single-page, open-source too
 
 ---
 
-## 🔒 Privacy: your data is not stored
+## 🔒 Privacy: you don't sign in, and nothing about you is stored
 
-**In short:** this site has no user database. You do not create an account here, and we do not
-keep one. Your EPİAŞ email address and password are **never stored, saved or logged** anywhere;
-they are passed to EPİAŞ's own server at the moment you sign in, and nowhere else. No cookies,
-no analytics, no third-party services.
+**In short:** you don't need an account and you don't enter any credentials. The site asks a
+small relay server for the data, the relay fetches it from the EPİAŞ Transparency Platform using
+a single account held by Ember, and the numbers come back to your browser. No cookies, no
+analytics, no third-party services, and nothing about you is stored anywhere.
 
 | Data | Where it lives | For how long |
 |---|---|---|
-| Your EPİAŞ email | Your browser tab's memory (+ passed to EPİAŞ at sign-in) | Until you close the tab |
-| Your EPİAŞ password | Your browser tab's memory (+ passed to EPİAŞ at sign-in) | Until you close the tab |
-| Session key (TGT) | Your browser tab's memory | ~50 minutes |
+| Anything identifying you | **Nowhere** — you never sign in | — |
 | Language/theme preference | Your own browser (localStorage) | Until you clear it |
 | Plant list & generation summaries | Your own browser (local cache) | Until you clear it |
-| **Nothing on any server** | **—** | **—** |
+| Public generation data | Shared cache on the relay | 1 hour (recent) / 30 days (past) |
+| Ember's EPİAŞ credentials | Cloudflare's encrypted secret store | Never in the code or this repo |
 
-Nothing is kept on any server: no database, no log files. What stays in your browser
-(preferences and cache) lives on your device only and is never transmitted. Nothing is shared
-or sold.
+The relay signs in to EPİAŞ with Ember's own account. That session key is held in memory only and
+is never written to the cache, so it can never be served to anyone. Cached entries hold public
+EPİAŞ generation data and their cache key contains no user or session information.
+
+Your IP address is processed transiently for rate limiting (a counter held for at most 60
+seconds) and is never stored.
 
 ---
 
@@ -54,20 +56,16 @@ keep your credentials.
 
 ---
 
-## What happens to your credentials, step by step
+## How a query is served
 
-1. You type your email and password into the sign-in screen — they stay **in the page's memory**.
-2. Your browser sends them **over HTTPS** to the relay server.
-3. The relay passes them **straight on to the EPİAŞ login server** (`giris.epias.com.tr`).
-   It **does not write, log or cache them** anywhere.
-4. EPİAŞ returns a **session key (TGT)**; the relay hands it back to your browser and forgets it.
-5. Every subsequent query uses that session key — your password is never sent again.
-6. Closing the tab, or pressing "Sign out", clears everything held in memory.
-
-> **Why is the password kept in tab memory?** The EPİAŞ session key expires after about 50
-> minutes. Keeping the password in the tab's memory lets the session renew itself silently if it
-> expires mid-query. It is **never written to disk** (no localStorage, no cookies); closing or
-> reloading the tab discards it.
+1. You pick a plant and a date range. No sign-in, no account.
+2. Your browser asks the relay for that data over HTTPS.
+3. If another visitor already asked for the same thing, the relay answers from its cache and
+   EPİAŞ is not contacted at all.
+4. Otherwise the relay fetches it from EPİAŞ using Ember's account and caches the result —
+   1 hour for ranges covering the last 10 days (EPİAŞ revises recent data), 30 days for older
+   ranges, which never change.
+5. The numbers reach your browser. Nothing about the request is written down.
 
 ---
 
@@ -119,7 +117,7 @@ by itself, and it is used for nothing else.
 1. **All source code is here.** The site is a single file ([`index.html`](index.html)); the
    relay is 122 lines ([`worker.js`](worker.js)). No build step, no dependencies, nothing hidden.
 2. **Watch the network traffic.** Press `F12` → **Network**. You will see every request the page
-   makes: `licenses.json` (served from this site itself) plus `/login` and `/epias` on the relay.
+   makes: `licenses.json` (served from this site itself) plus `/mode` and `/epias` on the relay.
    **No request goes anywhere else.**
 3. **Inspect the storage.** `F12` → **Application** → **Local Storage**: you will find only the
    four keys listed above — no email, no password.
@@ -154,8 +152,7 @@ they would if you used the EPİAŞ website directly.
 - **Content Security Policy** — the page may only talk to its own origin and the relay.
 - **Endpoint allowlist** — the relay forwards to two EPİAŞ endpoints only.
 - **Origin allowlist** — the relay answers only this project's pages.
-- **Rate limiting** — 8 sign-in attempts per minute, to slow brute-force attempts.
-- **Show/hide password** — so you can check what is actually in the field.
+- **Rate limiting** — 120 data requests per minute per visitor; caching means repeat queries never reach EPİAŞ.
 - **No storage** — data that is never kept cannot leak.
 
 If you find a security issue, please open an **issue** in this repository (a note that you have
@@ -201,25 +198,28 @@ kapasite faktörü ve Excel/CSV indirme. Tek sayfalık, açık kaynak bir araç.
 
 🔗 **[elektrikverileri.com](https://elektrikverileri.com)** · İngilizce / Türkçe arayüz
 
-## 🔒 Gizlilik: verileriniz saklanmıyor
+## 🔒 Gizlilik: giriş yapmıyorsunuz, hakkınızda hiçbir şey saklanmıyor
 
-**Özet:** Bu sitenin bir kullanıcı veritabanı yok. Hesap oluşturmuyorsunuz, biz hesap
-tutmuyoruz. EPİAŞ e-posta ve şifreniz **hiçbir yerde saklanmıyor, kaydedilmiyor, loglanmıyor**;
-yalnızca giriş anında EPİAŞ'ın kendi sunucusuna iletiliyor. Çerez kullanılmıyor, izleme/analitik
-kodu yok, üçüncü taraf hiçbir servise veri gönderilmiyor.
+**Özet:** Hesaba ihtiyacınız yok, hiçbir kimlik bilgisi girmiyorsunuz. Site veriyi küçük bir
+aracı sunucudan istiyor; aracı sunucu EPİAŞ Şeffaflık Platformu'ndan Ember'a ait tek bir hesapla
+çekip tarayıcınıza dönüyor. Çerez yok, analitik yok, üçüncü taraf servis yok ve hakkınızda
+hiçbir şey hiçbir yerde saklanmıyor.
 
 | Veri | Nerede | Ne kadar süreyle |
 |---|---|---|
-| EPİAŞ e-postanız | Tarayıcı sekmenizin belleği (+ giriş anında EPİAŞ'a iletim) | Sekmeyi kapatana kadar |
-| EPİAŞ şifreniz | Tarayıcı sekmenizin belleği (+ giriş anında EPİAŞ'a iletim) | Sekmeyi kapatana kadar |
-| Oturum anahtarı (TGT) | Tarayıcı sekmenizin belleği | ~50 dakika |
+| Sizi tanımlayan herhangi bir bilgi | **Hiçbir yerde** — giriş yapmıyorsunuz | — |
 | Dil/tema tercihiniz | Kendi tarayıcınız (localStorage) | Siz silene kadar |
-| Santral listesi & üretim özetleri | Kendi tarayıcınız (localStorage önbelleği) | Siz silene kadar |
-| **Sunucu tarafında hiçbiri** | **—** | **—** |
+| Santral listesi & üretim özetleri | Kendi tarayıcınız (önbellek) | Siz silene kadar |
+| Kamuya açık üretim verisi | Aracı sunucudaki ortak önbellek | 1 saat (yakın) / 30 gün (geçmiş) |
+| Ember'ın EPİAŞ kimlik bilgileri | Cloudflare şifreli secret deposu | Kodda ve bu depoda asla |
 
-Sunucu tarafında hiçbir veri tutulmuyor: veritabanı yok, kayıt dosyası yok. Tarayıcınızda
-kalanlar (tercihler ve önbellek) yalnızca sizin cihazınızdadır ve hiçbir yere gönderilmez.
-Hiçbir veri kimseyle paylaşılmıyor, satılmıyor.
+Aracı sunucu EPİAŞ'a Ember'ın kendi hesabıyla giriş yapar. Bu oturum anahtarı yalnızca bellekte
+tutulur ve **önbelleğe asla yazılmaz** — önbellekteki içerik başkasına servis edilebileceği için.
+Önbellekte yalnızca kamuya açık EPİAŞ üretim verisi vardır; anahtarında kullanıcıya ya da oturuma
+dair hiçbir bilgi bulunmaz.
+
+IP adresiniz yalnızca hız sınırı için geçici olarak işlenir (en fazla 60 saniyelik bir sayaç) ve
+saklanmaz.
 
 ## Nasıl çalışıyor?
 
@@ -241,21 +241,16 @@ satır, bağımlılığı yok.
 **Veriyi kim çekiyor?** Siz. Herkes kendi EPİAŞ Şeffaflık hesabıyla, kendi kotasıyla sorgu
 yapar. Bizim bir "servis hesabımız" yok; bu yüzden hesabınızın bilgilerine ihtiyacımız da yok.
 
-## Giriş bilgilerinizin yolculuğu (adım adım)
+## Bir sorgu nasıl karşılanıyor?
 
-1. E-posta ve şifrenizi giriş ekranına yazarsınız — bu bilgiler **sayfanın belleğinde** kalır.
-2. Tarayıcınız bunları **HTTPS ile** aracı sunucuya gönderir.
-3. Aracı sunucu bilgileri **aynen EPİAŞ'ın giriş sunucusuna** (`giris.epias.com.tr`) iletir.
-   Kendi tarafında **hiçbir yere yazmaz, loglamaz, önbelleğe almaz**.
-4. EPİAŞ bir **oturum anahtarı (TGT)** döner; aracı sunucu bunu tarayıcınıza geçirir ve
-   kendi belleğinden düşer.
-5. Sonraki tüm veri sorguları bu oturum anahtarıyla yapılır — şifreniz bir daha gönderilmez.
-6. Sekmeyi kapattığınızda veya "Çıkış"a bastığınızda bellekteki her şey silinir.
-
-> **Şifreniz neden sekme belleğinde tutuluyor?** EPİAŞ oturum anahtarının ömrü ~50 dakika.
-> Uzun bir sorgu sırasında süre dolarsa oturumun sessizce yenilenebilmesi için şifre sekme
-> belleğinde tutulur. **Diske yazılmaz** (localStorage/çerez kullanılmaz); sekmeyi kapatmak
-> veya sayfayı yenilemek onu siler.
+1. Santrali ve tarih aralığını seçersiniz. Giriş yok, hesap yok.
+2. Tarayıcınız bu veriyi aracı sunucudan HTTPS ile ister.
+3. Aynı sorguyu başka bir ziyaretçi daha önce yaptıysa yanıt önbellekten gelir; EPİAŞ'a hiç
+   gidilmez.
+4. Gitmesi gerekiyorsa aracı sunucu Ember'ın hesabıyla çeker ve sonucu önbelleğe alır — son
+   10 günü kapsayan aralıklar için 1 saat (EPİAŞ yakın tarihli veriyi revize edebiliyor), daha
+   eski aralıklar için 30 gün, çünkü onlar değişmez.
+5. Sayılar tarayıcınıza ulaşır. İstek hakkında hiçbir kayıt tutulmaz.
 
 ## Tarayıcınızda ne saklanıyor?
 
@@ -304,7 +299,7 @@ Bu iddiaları kendiniz denetleyebilirsiniz:
    aracı sunucu 122 satır ([`worker.js`](worker.js)). Derleme adımı, paket bağımlılığı,
    gizli kod yok.
 2. **Ağ trafiğini izleyin.** Tarayıcıda `F12` → **Network** sekmesi. Sayfanın yaptığı tüm
-   istekler görünür: `licenses.json` (sitenin kendi dosyası) ve aracı sunucuya giden `/login`
+   istekler görünür: `licenses.json` (sitenin kendi dosyası) ve aracı sunucuya giden `/mode`
    ile `/epias`. **Başka hiçbir adrese istek gitmez.**
 3. **Depolamayı görün.** `F12` → **Application** → **Local Storage**: yukarıdaki dört anahtar
    dışında bir şey bulamazsınız; e-posta/şifre orada yoktur.
@@ -336,8 +331,7 @@ tıpkı EPİAŞ'ın sitesine doğrudan girdiğinizdeki gibi.
 - **Content Security Policy** — sayfa yalnızca kendi kaynağı ve aracı sunucu ile konuşabilir.
 - **Uç beyaz listesi** — aracı sunucu yalnızca iki EPİAŞ ucuna istek iletir.
 - **Origin beyaz listesi** — aracı sunucu yalnızca bu projenin sayfalarına yanıt verir.
-- **Hız sınırı** — `/login` için dakikada 8 deneme (kaba kuvvet denemelerini yavaşlatır).
-- **Şifre göster/gizle** — alandaki değeri görüp doğrulayabilmeniz için.
+- **Hız sınırı** — ziyaretçi başına dakikada 120 veri isteği; önbellek sayesinde tekrar eden sorgular EPİAŞ'a hiç gitmez.
 - **Depolama yok** — saklanmayan veri, sızdırılamaz.
 
 Bir güvenlik açığı fark ederseniz lütfen depoda bir **issue** açın (açığın ayrıntısını

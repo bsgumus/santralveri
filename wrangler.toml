@@ -1,0 +1,35 @@
+# Cloudflare Worker configuration for the elektrikverileri.com relay.
+#
+# The relay is deliberately self-contained: no bindings, no environment
+# variables, no secrets. Everything it needs is in worker.js itself.
+# Deploy with:  npx wrangler deploy
+#
+# NOTE: the production worker was originally deployed by pasting worker.js into
+# the Cloudflare dashboard editor, so this file was written afterwards to make
+# repo-based deployment possible. It reproduces the same runtime setup.
+
+name = "elektrikverileri-api"
+main = "worker.js"
+compatibility_date = "2026-08-06"
+
+# Gives the worker its *.workers.dev hostname. Set to false if you serve it
+# only from a custom domain (see `routes` below).
+workers_dev = true
+
+# Optional: a custom domain for the relay, e.g. api.your-domain.org.
+# Requires the domain's DNS to be on Cloudflare. A custom domain also unlocks
+# zone-level rate limiting, which is stronger than the in-memory limiter in
+# worker.js (that one counts per isolate, so it only slows down simple attacks).
+# routes = [
+#   { pattern = "api.your-domain.org", custom_domain = true }
+# ]
+
+# Workers Logs are left OFF on purpose. The code itself never logs credentials,
+# and keeping observability disabled also keeps request metadata out of
+# retention — which is what the published privacy statement (README) promises.
+# If you turn this on, update the README so the statement stays accurate.
+[observability]
+enabled = false
+
+# No [vars], no [[kv_namespaces]], no [[d1_databases]], no [[r2_buckets]],
+# no secrets. The worker has nowhere to persist anything, by design.

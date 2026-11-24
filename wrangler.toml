@@ -31,5 +31,14 @@ workers_dev = true
 [observability]
 enabled = false
 
-# No [vars], no [[kv_namespaces]], no [[d1_databases]], no [[r2_buckets]],
-# no secrets. The worker has nowhere to persist anything, by design.
+# No [vars], no [[kv_namespaces]], no [[d1_databases]], no [[r2_buckets]].
+# The worker has nowhere to persist anything, by design.
+#
+# SECRETS (optional — they switch the relay into no-login "shared" mode):
+#   EPIAS_USERNAME   EPİAŞ Transparency account e-mail
+#   EPIAS_PASSWORD   its password
+# Set them with `npx wrangler secret put EPIAS_USERNAME` (and ..._PASSWORD), or in
+# the dashboard under Settings → Variables and Secrets → Add → type "Secret".
+# NEVER put their values in this file, in worker.js, or anywhere in the repository:
+# this repo is public and git history is permanent. With no secrets set the relay
+# keeps today's behaviour (each visitor signs in with their own account).

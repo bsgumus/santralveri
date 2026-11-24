@@ -100,6 +100,40 @@ Tarayıcı: http://localhost:8798/?api=http://localhost:8799
   yerel SantralDashboard klasörüne koyun; licenses.json'u yeniden ürettirin ve
   GitHub'daki licenses.json'u güncelleyin.
 
+## Girişsiz (paylaşımlı hesap) moda geçiş
+
+Relay iki modda çalışır ve modu **secret'ların varlığından** kendisi seçer:
+
+| Secret durumu | Mod | Davranış |
+|---|---|---|
+| Tanımlı değil | `user` | Ziyaretçi kendi EPİAŞ hesabıyla giriş yapar (varsayılan) |
+| `EPIAS_USERNAME` + `EPIAS_PASSWORD` tanımlı | `shared` | Relay kurumsal hesapla kendisi giriş yapar; sayfa giriş ekranı göstermez |
+
+**Secret nasıl tanımlanır?**
+
+Panelden: Cloudflare → Workers & Pages → ilgili worker → **Settings → Variables and
+Secrets** → *Add* → tür **Secret (encrypt)** → adı `EPIAS_USERNAME`, sonra aynı şekilde
+`EPIAS_PASSWORD` → **Deploy**.
+
+Komut satırından:
+
+```bash
+npx wrangler secret put EPIAS_USERNAME
+npx wrangler secret put EPIAS_PASSWORD
+```
+
+Doğrulama: `curl https://<worker-adresi>/mode` → `{"mode":"shared"}` dönmelidir.
+Geri alma: secret'ları silmek yeterlidir; relay anında `user` moduna döner.
+
+**Kurallar:**
+- Kimlik bilgileri **asla** koda, `wrangler.toml`'a veya depoya yazılmaz — yalnızca
+  secret deposuna. Depo herkese açıktır ve git geçmişi kalıcıdır.
+- Şifre e-posta/sohbet üzerinden paylaşılmışsa kurulumdan sonra **değiştirilmelidir**.
+- `shared` moda geçildiğinde README'nin gizlilik bölümü de aynı değişiklikte
+  güncellenmelidir; aksi halde yayında duran beyan yanlış olur.
+- Kurumsal hesap kullanılırken tüm sorgular tek hesaba yazılır: EPİAŞ'ın kullanım
+  koşulları (tek hesapla kamuya hizmet) önceden yazılı olarak teyit edilmelidir.
+
 ## Notlar / sınırlar
 
 - Cloudflare Workers ücretsiz katman: 100.000 istek/gün — fazlasıyla yeterli.

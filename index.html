@@ -7,211 +7,257 @@
 <meta name="description" content="EPİAŞ Şeffaflık verisiyle santral bazlı saatlik üretim: grafik, kapasite faktörü, Excel/CSV indirme.">
 <!-- Güvenlik: sayfa yalnızca kendi origin'i, worker ve (yerel test için) localhost ile konuşabilir.
      Olası bir XSS durumunda bile veriler başka bir adrese GÖNDERİLEMEZ. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://elektrikverileri-api.bahadirsgumus.workers.dev http://localhost:8799 http://127.0.0.1:8799; base-uri 'none'; form-action 'self'; frame-src 'none'; object-src 'none'">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://elektrikverileri-api.bahadirsgumus.workers.dev http://localhost:8799 http://127.0.0.1:8799; base-uri 'none'; form-action 'self'; frame-src 'none'; object-src 'none'">
 <style>
+  /* ══════════════════════════════════════════════════════════════
+     EMBER LABS teması — değerler ember-labs-branding skill'inden
+     (references/colour-tokens.md + typography.md). Hiçbir renk
+     uydurulmadı; köşe yarıçapı her yerde 0, gölge yok, göstergeler kare.
+     ══════════════════════════════════════════════════════════════ */
   :root {
-    color-scheme: light;
-    --bg:             #f4f3f1;
-    --surface-1:      #fcfcfb;
-    --surface-2:      #f0efec;
-    --border:         #e2e1dd;
-    --text-primary:   #0b0b0b;
-    --text-secondary: #52514e;
-    --text-muted:     #8a8983;
-    --series-1:       #2a78d6;
-    --series-1-soft:  rgba(42, 120, 214, 0.10);
-    --grid:           #e7e6e2;
-    --accent-bg:      #2a78d6;
-    --accent-fg:      #ffffff;
-    --danger:         #b3261e;
-  }
-  :root[data-theme="dark"] {
     color-scheme: dark;
-    --bg:             #121211;
-    --surface-1:      #1a1a19;
-    --surface-2:      #242422;
-    --border:         #33332f;
-    --text-primary:   #ffffff;
-    --text-secondary: #c3c2b7;
-    --text-muted:     #8a8983;
-    --series-1:       #3987e5;
-    --series-1-soft:  rgba(57, 135, 229, 0.14);
-    --grid:           #2c2c29;
-    --accent-bg:      #3987e5;
-    --accent-fg:      #0b0b0b;
-    --danger:         #ffb4ab;
+    /* nötr üç kademe */
+    --el-navy:   #192238;   /* kartlar */
+    --el-canvas: #414F6F;   /* sayfa zemini */
+    --el-slate:  #626E88;   /* en açık kademe */
+    --el-black:  #000000;
+    --el-white:  #FFFFFF;
+    /* vurgular */
+    --el-yellow: #FFC400;   /* kontroller, birincil düğme, 1. seri */
+    --el-yellow-hover: #E6B300;
+    --el-orange: #E04B00;   /* YALNIZCA hata/uyarı */
+    /* veri / anlam */
+    --el-green:  #13CE74;   /* manşet sayılar */
+    --el-blue:   #37A6E6;
+    --el-muted:  #B0B7C6;   /* ikincil metin, ızgara, eksen */
+    --el-divider: rgba(255,255,255,0.12);
+    --el-wash-08: rgba(255,255,255,0.08);
+    --el-font: 'Poppins', system-ui, -apple-system, sans-serif;
+
+    /* grafik çizicinin okuduğu adlar → Labs tokenlarına bağlandı */
+    --series-1:      var(--el-yellow);
+    --series-1-soft: rgba(255, 196, 0, 0.07);  /* çok hafif gövde; Labs çizgi grafiği esasen dolgusuzdur */
+    --grid:          var(--el-divider);
+    --text-primary:  var(--el-white);
+    --text-secondary: var(--el-muted);
+    --text-muted:    var(--el-muted);
+    --surface-1:     var(--el-navy);
+    --surface-2:     var(--el-canvas);
+    --border:        var(--el-divider);
+    --bg:            var(--el-canvas);
+    --danger:        var(--el-orange);
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; border-radius: 0 !important; }
   body {
     margin: 0;
-    background: var(--bg);
-    color: var(--text-primary);
-    font: 15px/1.5 -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--el-canvas);
+    color: var(--el-white);
+    font-family: var(--el-font);
+    font-weight: 400;
+    font-size: 16px;
+    line-height: 1.4;
   }
-  .wrap { max-width: 1060px; margin: 0 auto; padding: 20px 16px 60px; }
-  header { display: flex; align-items: baseline; gap: 12px; margin: 8px 0 18px; flex-wrap: wrap; }
-  header h1 { font-size: 21px; margin: 0; }
-  header .sub { color: var(--text-secondary); font-size: 13px; }
-  .hbtns { margin-left: auto; display: flex; gap: 8px; }
-  .hbtns button, .minibtn {
-    border: 1px solid var(--border); background: var(--surface-1);
-    color: var(--text-secondary); border-radius: 8px; padding: 4px 10px; cursor: pointer; font-size: 13px;
-  }
-  .card {
-    background: var(--surface-1); border: 1px solid var(--border);
-    border-radius: 12px; padding: 16px; margin-bottom: 14px;
-  }
-  label.small { display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 24px 56px; }
+  /* iframe içinde: host sayfa başlığı/kimliği sağlar, çerçeve tüm genişliği kaplar */
+  .embedded .wrap { max-width: none; padding: 24px; }
+  /* Gömülüyken host sayfa başlığı/açıklaması/kimliği sağlar; ama dil değiştirici
+     aracın KENDİ kontrolüdür, kalır. */
+  .embedded header h1, .embedded header .sub, .embedded .brandline { display: none !important; }
+  .embedded header { margin-bottom: 16px; }
 
-  /* ── giriş ekranı ── */
+  header { display: flex; align-items: baseline; gap: 12px; margin: 0 0 24px; flex-wrap: wrap; }
+  header h1 { font-size: 24px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+  header .sub { color: var(--el-muted); font-size: 15px; }
+  .hbtns { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .hbtns button, .minibtn {
+    border: 1px solid var(--el-divider); background: transparent;
+    color: var(--el-white); padding: 7px 14px; cursor: pointer;
+    font-family: var(--el-font); font-size: 14px; font-weight: 600;
+  }
+  .hbtns button:hover, .minibtn:hover { background: var(--el-wash-08); border-color: var(--el-muted); }
+
+  .card {
+    background: var(--el-navy); border: 1px solid var(--el-divider);
+    padding: 28px; margin-bottom: 20px;
+  }
+  label.small {
+    display: block; font-size: 15px; font-weight: 600;
+    color: var(--el-white); margin-bottom: 8px;
+  }
+
+  /* ── giriş ekranı (yalnız secret'lar kaldırılırsa görünür) ── */
   #loginOverlay {
-    position: fixed; inset: 0; z-index: 100; background: var(--bg);
+    position: fixed; inset: 0; z-index: 100; background: var(--el-canvas);
     display: flex; align-items: center; justify-content: center; padding: 16px;
   }
   .login-card {
-    background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px;
-    padding: 28px; width: 100%; max-width: 420px; box-shadow: 0 12px 40px rgba(0,0,0,.10);
+    background: var(--el-navy); border: 1px solid var(--el-divider);
+    padding: 32px; width: 100%; max-width: 440px;
   }
   .login-head { display: flex; align-items: flex-start; gap: 10px; }
   .login-head h1 { flex: 1; }
-  .login-card h1 { font-size: 22px; margin: 0 0 4px; }
-  .login-card .tag { color: var(--text-secondary); font-size: 13.5px; margin-bottom: 18px; }
+  .login-card h1 { font-size: 22px; font-weight: 600; margin: 0 0 6px; }
+  .login-card .tag { color: var(--el-muted); font-size: 15px; margin-bottom: 20px; }
   .login-card input {
-    width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
-    background: var(--surface-2); color: var(--text-primary); font-size: 15px; margin-bottom: 10px;
+    width: 100%; padding: 11px 13px; border: 1px solid var(--el-divider);
+    background: var(--el-canvas); color: var(--el-white);
+    font-family: var(--el-font); font-size: 16px; margin-bottom: 12px;
   }
-  .login-card input:focus { outline: 2px solid var(--series-1); outline-offset: -1px; }
+  .login-card input:focus { outline: 2px solid var(--el-yellow); outline-offset: -1px; }
   .login-card button#loginBtn {
-    width: 100%; background: var(--accent-bg); color: var(--accent-fg); border: none;
-    border-radius: 8px; padding: 11px; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 4px;
+    width: 100%; background: var(--el-yellow); color: var(--el-navy); border: none;
+    padding: 12px; font-family: var(--el-font); font-size: 16px; font-weight: 600; cursor: pointer;
   }
+  .login-card button#loginBtn:hover { background: var(--el-yellow-hover); }
   .login-card button:disabled { opacity: .5; }
-  .login-note { font-size: 12px; color: var(--text-muted); margin-top: 14px; line-height: 1.55; }
-  .login-note a { color: var(--series-1); }
-  #loginErr { color: var(--danger); font-size: 13.5px; margin-top: 10px; display: none; }
+  .login-note { font-size: 14px; color: var(--el-muted); margin-top: 16px; line-height: 1.5; }
+  .login-note a { color: var(--el-yellow); }
+  #loginErr { color: var(--el-orange); font-size: 14px; margin-top: 12px; display: none; font-weight: 600; }
   .pwwrap { position: relative; }
-  .pwwrap input { padding-right: 42px; }
+  .pwwrap input { padding-right: 46px; }
   #pwEye {
-    position: absolute; right: 6px; top: 4px; width: 32px; height: 32px; padding: 0;
-    border: none; background: transparent; cursor: pointer; font-size: 15px; opacity: .55;
+    position: absolute; right: 4px; top: 3px; width: 34px; height: 34px; padding: 0;
+    border: none; background: transparent; cursor: pointer; font-size: 15px; opacity: .6;
   }
   #pwEye:hover { opacity: 1; }
   .disclaimer {
-    border-top: 1px solid var(--border); padding-top: 10px; margin-top: 12px;
-    font-size: 11px; color: var(--text-muted); line-height: 1.5;
+    border-top: 1px solid var(--el-divider); padding-top: 12px; margin-top: 16px;
+    font-size: 12px; color: var(--el-muted); line-height: 1.5;
   }
 
   /* ── arama ── */
   .searchbox { position: relative; }
   .searchbox input {
-    width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
-    background: var(--surface-2); color: var(--text-primary); font-size: 15px;
+    width: 100%; padding: 11px 13px; border: 1px solid var(--el-divider);
+    background: var(--el-canvas); color: var(--el-white);
+    font-family: var(--el-font); font-size: 16px;
   }
-  .searchbox input:focus { outline: 2px solid var(--series-1); outline-offset: -1px; }
+  .searchbox input::placeholder { color: var(--el-muted); }
+  .searchbox input:focus { outline: 2px solid var(--el-yellow); outline-offset: -1px; }
   #results {
     position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px);
-    background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px;
-    max-height: 320px; overflow-y: auto; box-shadow: 0 8px 24px rgba(0,0,0,.14); display: none;
+    background: var(--el-canvas); border: 1px solid var(--el-muted);
+    max-height: 320px; overflow-y: auto; display: none;
   }
-  #results .item { padding: 8px 12px; cursor: pointer; border-bottom: 1px solid var(--border); }
+  #results .item { padding: 10px 13px; cursor: pointer; border-bottom: 1px solid var(--el-divider); }
   #results .item:last-child { border-bottom: none; }
-  #results .item:hover, #results .item.active { background: var(--series-1-soft); }
-  #results .item .nm { font-size: 14px; }
-  #results .item .meta { font-size: 12px; color: var(--text-muted); }
-  #results .none { padding: 10px 12px; color: var(--text-muted); font-size: 13px; }
+  #results .item:hover, #results .item.active { background: var(--el-wash-08); }
+  #results .item .nm { font-size: 15px; font-weight: 600; }
+  #results .item .meta { font-size: 13px; color: var(--el-muted); }
+  #results .none { padding: 12px 13px; color: var(--el-muted); font-size: 14px; }
   .chip {
-    display: none; margin-top: 10px; padding: 8px 12px; border-radius: 8px;
-    background: var(--series-1-soft); border: 1px solid var(--border); font-size: 14px;
+    display: none; margin-top: 14px; padding: 12px 14px;
+    background: var(--el-canvas); border: 1px solid var(--el-divider); font-size: 15px;
   }
-  .chip .lbl { color: var(--text-secondary); font-size: 12.5px; margin-right: 6px; }
+  .chip .lbl { color: var(--el-muted); font-size: 13px; font-weight: 600; margin-right: 8px; }
   .pill {
-    display: inline-flex; align-items: center; gap: 7px; margin: 3px 6px 3px 0;
-    padding: 4px 6px 4px 11px; border-radius: 999px; font-size: 13.5px;
-    background: var(--surface-1); border: 1px solid var(--border);
+    display: inline-flex; align-items: center; gap: 9px; margin: 4px 8px 4px 0;
+    padding: 6px 8px 6px 12px; font-size: 14px;
+    background: var(--el-navy); border: 1px solid var(--el-yellow);
   }
-  .pill b { color: var(--series-1); font-weight: 600; }
-  .pill .meta { color: var(--text-muted); font-size: 11.5px; }
+  .pill b { color: var(--el-yellow); font-weight: 600; }
+  .pill .meta { color: var(--el-muted); font-size: 12px; }
   .pill button {
-    border: none; background: var(--surface-2); color: var(--text-secondary);
-    width: 18px; height: 18px; border-radius: 50%; cursor: pointer; font-size: 11px;
-    line-height: 1; padding: 0;
+    border: none; background: var(--el-wash-08); color: var(--el-white);
+    width: 18px; height: 18px; cursor: pointer; font-size: 11px; line-height: 1; padding: 0;
   }
-  .pill button:hover { background: var(--danger); color: var(--surface-1); }
+  .pill button:hover { background: var(--el-orange); }
 
   /* ── kontroller ── */
-  .controls { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; margin-top: 14px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; margin-top: 20px; }
   .controls input[type="date"] {
-    padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px;
-    background: var(--surface-2); color: var(--text-primary); font-size: 14px;
+    padding: 9px 11px; border: 1px solid var(--el-divider);
+    background: var(--el-canvas); color: var(--el-white);
+    font-family: var(--el-font); font-size: 15px;
   }
-  .quick { display: flex; gap: 6px; flex-wrap: wrap; }
+  .quick { display: flex; gap: 8px; flex-wrap: wrap; }
   .quick button {
-    border: 1px solid var(--border); background: var(--surface-2); color: var(--text-secondary);
-    border-radius: 999px; padding: 5px 11px; font-size: 12.5px; cursor: pointer;
+    border: 1px solid var(--el-divider); background: transparent; color: var(--el-white);
+    padding: 8px 14px; font-family: var(--el-font); font-size: 14px; font-weight: 600; cursor: pointer;
   }
-  .quick button:hover { color: var(--text-primary); border-color: var(--text-muted); }
+  .quick button:hover { border-color: var(--el-yellow); color: var(--el-yellow); }
   #fetchBtn {
-    background: var(--accent-bg); color: var(--accent-fg); border: none; border-radius: 8px;
-    padding: 9px 20px; font-size: 15px; font-weight: 600; cursor: pointer;
+    background: var(--el-yellow); color: var(--el-navy); border: none;
+    padding: 11px 24px; font-family: var(--el-font); font-size: 15px; font-weight: 600; cursor: pointer;
   }
-  #fetchBtn:disabled { opacity: .45; cursor: default; }
-  .dl { display: flex; gap: 8px; margin-left: auto; }
+  #fetchBtn:hover { background: var(--el-yellow-hover); }
+  #fetchBtn:disabled { opacity: .4; cursor: default; }
+  .dl { display: flex; gap: 10px; margin-left: auto; }
   .dl button {
-    border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary);
-    border-radius: 8px; padding: 8px 14px; font-size: 13.5px; cursor: pointer;
+    border: 1px solid var(--el-yellow); background: transparent; color: var(--el-yellow);
+    padding: 10px 16px; font-family: var(--el-font); font-size: 14px; font-weight: 600; cursor: pointer;
   }
-  .dl button:disabled { opacity: .4; cursor: default; }
-  .note { font-size: 12.5px; color: var(--text-muted); margin-top: 10px; }
-  .error { color: var(--danger); font-size: 14px; margin-top: 10px; display: none; }
+  .dl button:hover:not(:disabled) { background: var(--el-yellow); color: var(--el-navy); }
+  .dl button:disabled { opacity: .35; cursor: default; border-color: var(--el-divider); color: var(--el-muted); }
+  .note { font-size: 14px; color: var(--el-muted); margin-top: 14px; line-height: 1.5; }
+  .error { color: var(--el-orange); font-size: 15px; font-weight: 600; margin-top: 12px; display: none; }
 
-  /* ── istatistik kutuları ── */
-  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-  @media (max-width: 760px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .stat { background: var(--surface-2); border-radius: 10px; padding: 10px 14px; }
-  .stat .k { font-size: 12px; color: var(--text-secondary); }
-  .stat .v { font-size: 20px; font-weight: 650; margin-top: 2px; font-variant-numeric: tabular-nums; }
-  .stat .s { font-size: 11.5px; color: var(--text-muted); }
+  /* ── istatistik kutuları: tuvalin üzerinde ayrı kartlar ── */
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+  @media (max-width: 860px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 480px) { .stats { grid-template-columns: 1fr; } }
+  .stat { background: var(--el-navy); border: 1px solid var(--el-divider); padding: 18px 20px; }
+  .stat .k { font-size: 15px; font-weight: 600; color: var(--el-white); line-height: 1.25; }
+  .stat .v {
+    font-size: 34px; font-weight: 600; color: var(--el-green);
+    margin-top: 12px; line-height: 1.1; font-variant-numeric: tabular-nums;
+  }
+  .stat .s { font-size: 13px; color: var(--el-white); opacity: .75; margin-top: 4px; line-height: 1.3; }
 
   /* ── grafik ── */
-  .chart-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
-  .chart-head h2 { font-size: 15px; margin: 0; font-weight: 600; }
-  .chart-head .range { color: var(--text-muted); font-size: 12.5px; }
-  .seg { display: flex; margin-left: auto; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .chart-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
+  .chart-head h2 { font-size: 22px; margin: 0; font-weight: 600; line-height: 1.15; }
+  .chart-head .range { color: var(--el-muted); font-size: 14px; }
+  .seg { display: flex; margin-left: auto; border: 1px solid var(--el-divider); }
   .seg button {
-    border: none; background: var(--surface-1); color: var(--text-secondary);
-    padding: 5px 13px; font-size: 12.5px; cursor: pointer;
+    border: none; background: transparent; color: var(--el-muted);
+    padding: 8px 16px; font-family: var(--el-font); font-size: 14px; font-weight: 600; cursor: pointer;
   }
-  .seg button.on { background: var(--series-1-soft); color: var(--series-1); font-weight: 600; }
-  #chartBox { position: relative; }
+  .seg button:hover { color: var(--el-white); }
+  .seg button.on { background: var(--el-yellow); color: var(--el-navy); }
+  #chartBox { position: relative; margin-top: 14px; }
   #chart { width: 100%; display: block; }
   #tooltip {
     position: absolute; pointer-events: none; display: none; z-index: 10;
-    background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
-    padding: 6px 10px; font-size: 12.5px; box-shadow: 0 4px 14px rgba(0,0,0,.18); white-space: nowrap;
+    background: var(--el-black); border: 1px solid var(--el-divider);
+    padding: 8px 12px; font-size: 13px; white-space: nowrap;
   }
-  #tooltip .t { color: var(--text-secondary); }
-  #tooltip .v { font-weight: 650; font-variant-numeric: tabular-nums; }
-  .placeholder { color: var(--text-muted); text-align: center; padding: 70px 0; font-size: 14px; }
+  #tooltip .t { color: var(--el-muted); }
+  #tooltip .v { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--el-white); }
+  .placeholder { color: var(--el-muted); text-align: center; padding: 72px 0; font-size: 15px; }
+  /* gösterge kare, daire değil (Labs kuralı) */
   .spin {
-    display: inline-block; width: 15px; height: 15px; border-radius: 50%;
-    border: 2px solid var(--accent-fg); border-top-color: transparent;
-    animation: sp 0.8s linear infinite; vertical-align: -3px; margin-right: 7px;
+    display: inline-block; width: 13px; height: 13px; background: var(--el-navy);
+    animation: sp 0.9s steps(4) infinite; vertical-align: -1px; margin-right: 9px;
   }
   @keyframes sp { to { transform: rotate(360deg); } }
 
-  /* ── tablo ── */
+  /* ── tablolar ── */
   #tableBox { display: none; }
-  #tableBox, #cfBox { max-height: 420px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+  #tableBox, #cfBox { max-height: 440px; overflow: auto; border: 1px solid var(--el-divider); margin-top: 14px; }
   #cfBox:empty { border: none; }
-  #tableBox table, #cfBox table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
-  #tableBox th, #tableBox td, #cfBox th, #cfBox td { padding: 6px 12px; text-align: right; border-bottom: 1px solid var(--border); }
+  #tableBox table, #cfBox table {
+    width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums;
+  }
+  #tableBox th, #tableBox td, #cfBox th, #cfBox td {
+    padding: 9px 14px; text-align: right; border-bottom: 1px solid var(--el-divider);
+  }
   #tableBox th:first-child, #tableBox td:first-child,
   #cfBox th:first-child, #cfBox td:first-child { text-align: left; }
-  #tableBox th, #cfBox th { position: sticky; top: 0; background: var(--surface-2); color: var(--text-secondary); font-weight: 600; }
-  .cfbar { display: inline-block; width: 110px; height: 8px; border-radius: 4px; background: var(--surface-2); vertical-align: 1px; margin-right: 8px; overflow: hidden; }
-  .cfbar i { display: block; height: 100%; background: var(--series-1); border-radius: 4px; }
-  footer { color: var(--text-muted); font-size: 12px; margin-top: 24px; text-align: center; }
-  @media (max-width: 640px) { .dl { margin-left: 0; } }
+  #tableBox th, #cfBox th {
+    position: sticky; top: 0; background: var(--el-canvas);
+    color: var(--el-white); font-weight: 600; font-size: 13px;
+  }
+  .cfbar {
+    display: inline-block; width: 110px; height: 9px; background: var(--el-wash-08);
+    vertical-align: 1px; margin-right: 10px; overflow: hidden;
+  }
+  .cfbar i { display: block; height: 100%; background: var(--el-yellow); }
+  footer { color: var(--el-muted); font-size: 13px; margin-top: 28px; text-align: center; }
+  @media (max-width: 640px) { .dl { margin-left: 0; } .wrap { padding: 20px 16px 48px; } }
 </style>
 </head>
 <body>
@@ -259,7 +305,6 @@
     <div class="hbtns">
       <span class="sub" id="whoami"></span>
       <button id="langBtn" data-i18n-title="langSwitch">🌐 EN</button>
-      <button id="themeBtn" data-i18n-title="ttlTheme" data-i18n="btnTheme">◐ Tema</button>
       <button id="logoutBtn" data-i18n="btnLogout">Çıkış</button>
     </div>
   </header>
@@ -299,7 +344,7 @@
     <div class="error" id="errBox"></div>
   </div>
 
-  <div class="card" id="statsCard" style="display:none">
+  <div id="statsCard" style="display:none">
     <div class="stats">
       <div class="stat"><div class="k" data-i18n="kTotal">Toplam üretim</div><div class="v" id="stTotal">–</div><div class="s" id="stTotalSub"></div></div>
       <div class="stat"><div class="k" data-i18n="kAvg">Ortalama saatlik</div><div class="v" id="stAvg">–</div><div class="s">MWh</div></div>
@@ -347,7 +392,7 @@
   </div>
 
   <footer>
-    <span data-i18n-html="footerLine">elektrikverileri.com · Veri: EPİAŞ Şeffaflık Platformu · Kapasite: EPDK lisans listesi ·
+    <span class="brandline" data-i18n-html="footerLine">elektrikverileri.com · Veri: EPİAŞ Şeffaflık Platformu · Kapasite: EPDK lisans listesi ·
       Bu site resmî bir EPİAŞ/EPDK sitesi değildir.</span>
     <div class="disclaimer" style="margin-top:10px; max-width:860px; margin-left:auto; margin-right:auto;" data-i18n="disclaimer">
       VERİ: EPİAŞ ŞEFFAFLIK PLATFORMU | Burada sunulan tüm görsel, grafik ve veriler
@@ -734,12 +779,7 @@ function renderLoginError() {
   b.style.display = "block";
 }
 
-/* ── tema ── */
-const root = document.documentElement;
-function applyTheme(th) { root.setAttribute("data-theme", th); localStorage.setItem("evTheme", th); if (state.items.length) render(); }
-applyTheme(localStorage.getItem("evTheme") ||
-  (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
-$("themeBtn").onclick = () => applyTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+/* ── tema ── Ember Labs tek koyu temadır; tema değiştirici kaldırıldı. */
 
 /* ═══════════ OTURUM / EPİAŞ API ═══════════
    Şifre yalnızca bu sekmenin belleğinde tutulur (yenileme için); hiçbir yere yazılmaz. */
@@ -1346,12 +1386,12 @@ function drawChart(s) {
   if (n > 1) {
     const line = pts.map((p, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(p.v).toFixed(1)).join("");
     out += `<path d="${line}L${x(n-1).toFixed(1)} ${y(0)}L${x(0).toFixed(1)} ${y(0)}Z" fill="${C("--series-1-soft")}" stroke="none"/>`;
-    out += `<path d="${line}" fill="none" stroke="${C("--series-1")}" stroke-width="2" stroke-linejoin="round"/>`;
+    out += `<path d="${line}" fill="none" stroke="${C("--series-1")}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
   } else {
-    out += `<circle cx="${x(0)}" cy="${y(pts[0].v)}" r="4" fill="${C("--series-1")}"/>`;
+    out += `<rect x="${x(0)-4}" y="${y(pts[0].v)-4}" width="8" height="8" fill="${C("--series-1")}"/>`;
   }
   out += `<line id="xh" x1="0" y1="${M.t}" x2="0" y2="${M.t+ih}" stroke="${C("--text-muted")}" stroke-width="1" stroke-dasharray="3 3" style="display:none"/>`;
-  out += `<circle id="xhDot" r="4.5" fill="${C("--series-1")}" stroke="${C("--surface-1")}" stroke-width="2" style="display:none"/>`;
+  out += `<rect id="xhDot" width="9" height="9" fill="${C("--series-1")}" stroke="${C("--surface-1")}" stroke-width="2" style="display:none"/>`;
   svg.innerHTML = out;
 
   const box = $("chartBox"), tt = $("tooltip");
@@ -1362,7 +1402,7 @@ function drawChart(s) {
     i = Math.max(0, Math.min(n-1, i));
     const xh = $("xh"), dot = $("xhDot");
     xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); xh.style.display = "block";
-    dot.setAttribute("cx", x(i)); dot.setAttribute("cy", y(pts[i].v)); dot.style.display = "block";
+    dot.setAttribute("x", x(i) - 4.5); dot.setAttribute("y", y(pts[i].v) - 4.5); dot.style.display = "block";
     tt.innerHTML = `<div class="t">${s.lab(pts[i].k)}</div><div class="v">${fmt(pts[i].v, 1)} ${s.unit}</div>`;
     tt.style.display = "block";
     const bw = box.clientWidth, tw = tt.offsetWidth;
@@ -1539,6 +1579,10 @@ async function loadMode() {
   } catch { /* ulaşılamazsa giriş ekranına düş */ }
   return MODE;
 }
+
+// Ember Labs'te araç bir iframe içinde gömülü çalışır: başlığı, açıklamayı ve
+// site kimliğini host sayfa sağladığı için çerçeve içinde bunlar gizlenir.
+if (window.self !== window.top) document.documentElement.classList.add("embedded");
 
 setStatus("stWaiting");
 applyLang(LANG);

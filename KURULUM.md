@@ -101,33 +101,52 @@ yerel kopyada şunları geçici olarak geri eklemelisiniz (commit ETMEYİN):
 `?api=` parametresi zaten yalnızca sayfanın kendisi localhost'tan servis edildiğinde
 geçerlidir; canlı alan adında yok sayılır.
 
-## Aracı sunucuyu özel bir alan adına taşımak (isteğe bağlı)
+## Aracı sunucuyu özel bir alan adına taşımak (api.elektrikverileri.com)
 
-`*.workers.dev` yerine `api.ornek.com` gibi bir adres iki şey kazandırır:
+Kazanım: **zone seviyesinde hız sınırı** (worker içi sayaç dağıtık yükü durduramaz) ve
+**tiered caching** (veri merkezleri arası tekrarları azaltır). Kenar önbelleği
+`workers.dev` üzerinde de çalışıyor — ölçüldü, bu taşıma bir arıza düzeltmesi değil,
+sağlamlaştırmadır.
 
-- **Zone seviyesinde hız sınırı** — worker içindeki sayaç isolate başına çalıştığı için
-  dağıtık yükü durduramaz; gerçek sınır ancak zone kuralıyla konur (ücretsiz planda 1 kural).
-- **Önbellek davranışının garantisi.** (Not: ölçtüğümüz kadarıyla kenar önbelleği
-  `workers.dev` üzerinde de çalışıyor — aynı sorgunun ikinci isteği `X-Cache: HIT`
-  dönüyor ve süresi yarıya iniyor. Yani bu bir düzeltme değil, sağlamlaştırmadır.)
+**Ön koşul:** Workers "Custom Domain" için alan adının DNS'i Cloudflare'de olmalı.
+elektrikverileri.com şu anda Porkbun'da, dolayısıyla ad sunucuları değişecek.
 
-**Ön koşul:** alan adının DNS'i Cloudflare'de olmalı. elektrikverileri.com şu anda
-Porkbun'da; Workers "Custom Domain" özelliği için ad sunucularını Cloudflare'e taşımak
-gerekir (GitHub Pages kayıtları da oraya taşınır). Alternatif: Ember'ın kendi Cloudflare
-hesabındaki bir alan adı (ör. `api-tr.ember-energy.org`) — kurumsal kimliğin kurumsal
-hesapta durması açısından da daha doğru olur.
+### Taşıma öncesi mevcut kayıtlar (30 Kas 2026 itibarıyla)
 
-Adımlar:
+| Tip | Ad | Değer |
+|---|---|---|
+| A | @ | 185.199.108.153 |
+| A | @ | 185.199.109.153 |
+| A | @ | 185.199.110.153 |
+| A | @ | 185.199.111.153 |
+| CNAME | www | bsgumus.github.io |
 
-1. Cloudflare → worker → **Settings → Domains & Routes → Add → Custom Domain** →
-   `api.ornek.com` (DNS kaydı otomatik oluşur, sertifika birkaç dakikada hazırlanır).
-2. `curl https://api.ornek.com/mode` → `{"mode":"shared"}` görünmeli.
-3. **Ancak bundan sonra** `index.html` içinde iki yeri birlikte güncelleyin:
-   - `const WORKER_URL = "https://api.ornek.com";`
-   - CSP `connect-src` içindeki eski workers.dev adresi
-   İkisinden biri eksik kalırsa tarayıcı tüm istekleri engeller.
-4. Eski `*.workers.dev` adresi çalışmaya devam eder; isterseniz worker ayarlarından
-   kapatabilirsiniz.
+MX, TXT ve CAA kaydı **yok**. Korunması gereken tek şey yukarıdaki beş kayıttır.
+
+### Adımlar
+
+1. **Cloudflare'de zone oluştur:** dash.cloudflare.com → *Add a site* → `elektrikverileri.com`
+   → **Free** plan. Cloudflare mevcut kayıtları tarayıp içeri aktarır.
+2. **İçeri aktarılanları yukarıdaki tabloyla KARŞILAŞTIR.** Eksik varsa elle ekle.
+   Bu adım atlanırsa ad sunucusu değişince site kapanır.
+3. **Pages kayıtlarını "DNS only" yap (gri bulut).** Dört A kaydı ve www CNAME proxy'li
+   (turuncu bulut) olursa GitHub Pages'in Let's Encrypt sertifika yenilemesi bozulabilir ve
+   yönlendirme döngüsü oluşabilir. Proxy'yi açmak isterseniz SSL modu **Full (strict)** olmalı.
+4. **Porkbun → elektrikverileri.com → Authoritative Nameservers** → Cloudflare'in verdiği iki
+   ad sunucusunu yaz. Yayılma genelde dakikalar sürer; kayıtlar aynı olduğu için kesinti olmaz.
+5. **elektrikverileri.org'a DOKUNMA.** .org → .com yönlendirmesi Porkbun'ın URL Forwarding
+   özelliğidir; .org'un ad sunucuları Porkbun'da kalmalı, yoksa yönlendirme kaybolur.
+6. Zone aktif olunca: Cloudflare → worker (`elektrikverileri-api`) → **Settings → Domains &
+   Routes → Add → Custom Domain** → `api.elektrikverileri.com`. DNS kaydı otomatik oluşur,
+   sertifika birkaç dakikada hazırlanır.
+7. Doğrula: `curl https://api.elektrikverileri.com/mode` → `{"mode":"shared"}`
+8. **Ancak bundan sonra** `index.html` içinde iki yeri BİRLİKTE güncelle:
+   - `const WORKER_URL = "https://api.elektrikverileri.com";`
+   - CSP `connect-src` içindeki eski `*.workers.dev` adresi
+   Biri eksik kalırsa tarayıcı tüm veri isteklerini engeller.
+9. İsteğe bağlı: zone hazırken **Security → WAF → Rate limiting rules** ile `/login` ve
+   `/epias` için gerçek bir hız sınırı tanımla (ücretsiz planda 1 kural hakkı var).
+10. Eski `*.workers.dev` adresi çalışmaya devam eder; worker ayarlarından kapatılabilir.
 
 ## Güncelleme nasıl yapılır?
 

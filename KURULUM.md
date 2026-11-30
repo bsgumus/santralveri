@@ -125,8 +125,17 @@ elektrikverileri.com şu anda Porkbun'da, dolayısıyla ad sunucuları değişec
 | A | @ | 185.199.110.153 |
 | A | @ | 185.199.111.153 |
 | CNAME | www | bsgumus.github.io |
+| TXT | _acme-challenge | `bywVLWN1VpEYUlPYJShB4xahg6mSgSL7Nrz9FMq5t0U` |
+| TXT | _acme-challenge | `bCtTXCF0od8lna16qt37rlXnERpkXUZcs4_1jSktDLI` |
 
-MX, TXT ve CAA kaydı **yok**. Korunması gereken tek şey yukarıdaki beş kayıttır.
+MX, CAA ve AAAA kaydı **yok**; `api` alt alan adı boş (çakışma yok).
+İki `_acme-challenge` TXT kaydı Porkbun'ın kendi Let's Encrypt doğrulamasından kalma;
+siteyi GitHub Pages servis ettiği için işlevsel değiller ama **silmeyin**, taşımada
+aynen aktarılsınlar (bedeli yok, yanlış tahminin bedeli var).
+
+Sitenin canlı sertifikası GitHub'ın: Let's Encrypt, CN=elektrikverileri.com,
+5 Eki 2026 → 3 Oca 2027. GitHub bunu HTTP-01 ile yeniler, yani alan adının
+80/443'te GitHub'ın IP'lerine çözülmesi gerekir — proxy'yi açmamanın asıl sebebi bu.
 
 ### Adımlar
 
@@ -134,9 +143,14 @@ MX, TXT ve CAA kaydı **yok**. Korunması gereken tek şey yukarıdaki beş kay�
    → **Free** plan. Cloudflare mevcut kayıtları tarayıp içeri aktarır.
 2. **İçeri aktarılanları yukarıdaki tabloyla KARŞILAŞTIR.** Eksik varsa elle ekle.
    Bu adım atlanırsa ad sunucusu değişince site kapanır.
-3. **Pages kayıtlarını "DNS only" yap (gri bulut).** Dört A kaydı ve www CNAME proxy'li
-   (turuncu bulut) olursa GitHub Pages'in Let's Encrypt sertifika yenilemesi bozulabilir ve
-   yönlendirme döngüsü oluşabilir. Proxy'yi açmak isterseniz SSL modu **Full (strict)** olmalı.
+3. **Pages kayıtlarını "DNS only" yap (gri bulut).** Cloudflare içeri aktarırken dört A
+   kaydını ve www CNAME'i varsayılan olarak **Proxied** (turuncu) yapar; beşini de gri buluta
+   çekin. Proxy açık kalırsa GitHub'ın HTTP-01 sertifika yenilemesi bozulabilir ("Always Use
+   HTTPS" ACME isteğini yönlendirir) ve SSL modu Flexible'da kalırsa yönlendirme döngüsü
+   oluşur. Gri bulutta site bugünküyle **bire bir aynı** davranır. İleride proxy açmak
+   isterseniz önce SSL/TLS modunu **Full (strict)** yapın.
+   TXT kayıtları zaten proxy'lenemez; onlara dokunmayın.
+   Cloudflare'in "MX kaydı ekleyin" uyarısını **yok sayın** — bu alan adında e-posta yok.
 4. **Porkbun → elektrikverileri.com → Authoritative Nameservers** → Cloudflare'in verdiği iki
    ad sunucusunu yaz. Yayılma genelde dakikalar sürer; kayıtlar aynı olduğu için kesinti olmaz.
 5. **elektrikverileri.org'a DOKUNMA.** .org → .com yönlendirmesi Porkbun'ın URL Forwarding

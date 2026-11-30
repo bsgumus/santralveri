@@ -103,10 +103,15 @@ geçerlidir; canlı alan adında yok sayılır.
 
 ## Aracı sunucuyu özel bir alan adına taşımak (api.elektrikverileri.com)
 
-Kazanım: **zone seviyesinde hız sınırı** (worker içi sayaç dağıtık yükü durduramaz) ve
-**tiered caching** (veri merkezleri arası tekrarları azaltır). Kenar önbelleği
-`workers.dev` üzerinde de çalışıyor — ölçüldü, bu taşıma bir arıza düzeltmesi değil,
-sağlamlaştırmadır.
+Kazanım: **zone seviyesinde hız sınırı** (worker içi sayaç dağıtık yükü durduramaz),
+kurumsal ve kalıcı bir adres (`workers.dev` alt adı kişisel hesaba bağlıdır) ve zone
+ayarlarına erişim (Cache Rules, WAF, analytics).
+
+Önbellek bir kazanım DEĞİL: kenar önbelleği `workers.dev` üzerinde de çalışıyor —
+30 Kas 2026'da üç kez ölçüldü (MISS 1,78 sn → HIT 0,70 sn, aynı 468 KB gövde).
+Cloudflare belgeleri `cache.put` ile **tiered caching'in uyumsuz** olduğunu da
+söylüyor; yani özel alan adı önbelleği hızlandırmaz. Bu taşıma bir arıza düzeltmesi
+değil, sağlamlaştırmadır.
 
 **Ön koşul:** Workers "Custom Domain" için alan adının DNS'i Cloudflare'de olmalı.
 elektrikverileri.com şu anda Porkbun'da, dolayısıyla ad sunucuları değişecek.
@@ -140,10 +145,11 @@ MX, TXT ve CAA kaydı **yok**. Korunması gereken tek şey yukarıdaki beş kay�
    Routes → Add → Custom Domain** → `api.elektrikverileri.com`. DNS kaydı otomatik oluşur,
    sertifika birkaç dakikada hazırlanır.
 7. Doğrula: `curl https://api.elektrikverileri.com/mode` → `{"mode":"shared"}`
-8. **Ancak bundan sonra** `index.html` içinde iki yeri BİRLİKTE güncelle:
-   - `const WORKER_URL = "https://api.elektrikverileri.com";`
-   - CSP `connect-src` içindeki eski `*.workers.dev` adresi
-   Biri eksik kalırsa tarayıcı tüm veri isteklerini engeller.
+8. **Ancak bundan sonra** `index.html` içinde tek satırı değiştir:
+   `const WORKER_URL = "https://api.elektrikverileri.com";`
+   CSP `connect-src` listesinde iki adres de (yeni + eski) zaten tanımlı olduğundan
+   geçiş anında kesinti olmaz. Site yeni adresle çalıştığı doğrulandıktan sonra
+   CSP'den `https://elektrikverileri-api.bahadirsgumus.workers.dev` girdisini sil.
 9. İsteğe bağlı: zone hazırken **Security → WAF → Rate limiting rules** ile `/login` ve
    `/epias` için gerçek bir hız sınırı tanımla (ücretsiz planda 1 kural hakkı var).
 10. Eski `*.workers.dev` adresi çalışmaya devam eder; worker ayarlarından kapatılabilir.

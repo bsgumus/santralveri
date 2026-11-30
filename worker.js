@@ -29,13 +29,14 @@ const PATHS = new Set([
   "generation/data/realtime-generation",
 ]);
 
-// İzin verilen siteler (yalnızca kendi sayfalarımız + yerel test)
+// İzin verilen siteler — yalnızca aracı gerçekten servis eden sayfalar.
+// Yerel geliştirme girdileri (localhost / 127.0.0.1) bilerek KALDIRILDI;
+// yerelde çalışmak için KURULUM.md'deki "Yerel test" bölümüne bakın.
 const ORIGINS = [
   /^https:\/\/(www\.)?elektrikverileri\.(com|org)$/,
   /^https:\/\/bahadirsgumus\.github\.io$/,
+  /^https:\/\/ember-labs-org\.github\.io$/,
   /^https:\/\/[a-z0-9-]+\.ember-energy\.org$/,
-  /^http:\/\/localhost(:\d+)?$/,
-  /^http:\/\/127\.0\.0\.1(:\d+)?$/,
 ];
 
 // ── Hız sınırı (IP başına, isolate belleğinde) ───────────────────

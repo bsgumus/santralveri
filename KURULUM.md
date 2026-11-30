@@ -91,6 +91,44 @@ python3 -m http.server 8798          # ayrı terminalde, site (port 8798)
 ```
 Tarayıcı: http://localhost:8798/?api=http://localhost:8799
 
+**Önce iki geçici satır gerekir.** Üretimde yerel adresler bilerek kapalıdır, bu yüzden
+yerel kopyada şunları geçici olarak geri eklemelisiniz (commit ETMEYİN):
+
+1. `index.html` → CSP `connect-src` sonuna: `http://localhost:8799 http://127.0.0.1:8799`
+2. `worker.js` → `ORIGINS` listesine: `/^http:\/\/localhost(:\d+)?$/,`
+   (yalnızca worker'ı da yerelde çalıştıracaksanız; `yerel-test-proxy.py` kullanıyorsanız gerekmez)
+
+`?api=` parametresi zaten yalnızca sayfanın kendisi localhost'tan servis edildiğinde
+geçerlidir; canlı alan adında yok sayılır.
+
+## Aracı sunucuyu özel bir alan adına taşımak (isteğe bağlı)
+
+`*.workers.dev` yerine `api.ornek.com` gibi bir adres iki şey kazandırır:
+
+- **Zone seviyesinde hız sınırı** — worker içindeki sayaç isolate başına çalıştığı için
+  dağıtık yükü durduramaz; gerçek sınır ancak zone kuralıyla konur (ücretsiz planda 1 kural).
+- **Önbellek davranışının garantisi.** (Not: ölçtüğümüz kadarıyla kenar önbelleği
+  `workers.dev` üzerinde de çalışıyor — aynı sorgunun ikinci isteği `X-Cache: HIT`
+  dönüyor ve süresi yarıya iniyor. Yani bu bir düzeltme değil, sağlamlaştırmadır.)
+
+**Ön koşul:** alan adının DNS'i Cloudflare'de olmalı. elektrikverileri.com şu anda
+Porkbun'da; Workers "Custom Domain" özelliği için ad sunucularını Cloudflare'e taşımak
+gerekir (GitHub Pages kayıtları da oraya taşınır). Alternatif: Ember'ın kendi Cloudflare
+hesabındaki bir alan adı (ör. `api-tr.ember-energy.org`) — kurumsal kimliğin kurumsal
+hesapta durması açısından da daha doğru olur.
+
+Adımlar:
+
+1. Cloudflare → worker → **Settings → Domains & Routes → Add → Custom Domain** →
+   `api.ornek.com` (DNS kaydı otomatik oluşur, sertifika birkaç dakikada hazırlanır).
+2. `curl https://api.ornek.com/mode` → `{"mode":"shared"}` görünmeli.
+3. **Ancak bundan sonra** `index.html` içinde iki yeri birlikte güncelleyin:
+   - `const WORKER_URL = "https://api.ornek.com";`
+   - CSP `connect-src` içindeki eski workers.dev adresi
+   İkisinden biri eksik kalırsa tarayıcı tüm istekleri engeller.
+4. Eski `*.workers.dev` adresi çalışmaya devam eder; isterseniz worker ayarlarından
+   kapatabilirsiniz.
+
 ## Güncelleme nasıl yapılır?
 
 - **Site**: GitHub repo'da dosyaya tıklayın → kalem (Edit) → değiştirin → Commit.

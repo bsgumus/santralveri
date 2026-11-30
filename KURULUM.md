@@ -103,6 +103,27 @@ geçerlidir; canlı alan adında yok sayılır.
 
 ## Aracı sunucuyu özel bir alan adına taşımak (api.elektrikverileri.com)
 
+> **TAMAMLANDI — 30 Kas 2026.** `api.elektrikverileri.com` yayında. Aşağıdaki yordam
+> kayıt amaçlı duruyor; yeni bir kurulum yapacaklar için geçerli.
+>
+> **Yaşanan tuzak:** Workers → Domains → **Add Domain** penceresi, zone Cloudflare'de
+> *Active* olmasına ve worker ile **aynı hesapta** bulunmasına rağmen ısrarla
+> "No zones match api.elektrikverileri.com" dedi (yeni sekme ve yeniden giriş de
+> çözmedi). Penceredeki **"Onboard domain"** düğmesine BASMAYIN: o, alt alan adını
+> bağımsız bir zone olarak eklemeye çalışır ve ayrı NS delegasyonu ister.
+> Çözüm, Custom Domain'in otomatik yaptığı iki şeyi elle yapmaktır:
+>
+> 1. **DNS → Add record:** `AAAA` / adı `api` / değeri `100::` / **Proxied (turuncu)**.
+>    `100::` IPv6 kara deliğidir; trafik oraya gitmez, kayıt yalnızca Cloudflare'in
+>    isteği karşılaması için vardır. Gri bulutta worker devreye GİRMEZ.
+> 2. **Zone → Workers Routes → Add route:** `api.elektrikverileri.com/*` → worker
+>    `elektrikverileri-api` (environment: production).
+>
+> Sertifikayı Universal SSL karşılar (kök + birinci seviye alt alan adları).
+> Doğrulandı: sertifika Let's Encrypt 30 Kas 2026 → 28 Şub 2027, `/mode` shared,
+> izinsiz origin yansıtılmıyor, `/login` 403, beyaz liste dışı uç 403, gerçek veri
+> 1.608 kayıt, önbellek MISS 1,63 sn → HIT 0,80 sn.
+
 Kazanım: **zone seviyesinde hız sınırı** (worker içi sayaç dağıtık yükü durduramaz),
 kurumsal ve kalıcı bir adres (`workers.dev` alt adı kişisel hesaba bağlıdır) ve zone
 ayarlarına erişim (Cache Rules, WAF, analytics).
@@ -159,11 +180,8 @@ Sitenin canlı sertifikası GitHub'ın: Let's Encrypt, CN=elektrikverileri.com,
    Routes → Add → Custom Domain** → `api.elektrikverileri.com`. DNS kaydı otomatik oluşur,
    sertifika birkaç dakikada hazırlanır.
 7. Doğrula: `curl https://api.elektrikverileri.com/mode` → `{"mode":"shared"}`
-8. **Ancak bundan sonra** `index.html` içinde tek satırı değiştir:
-   `const WORKER_URL = "https://api.elektrikverileri.com";`
-   CSP `connect-src` listesinde iki adres de (yeni + eski) zaten tanımlı olduğundan
-   geçiş anında kesinti olmaz. Site yeni adresle çalıştığı doğrulandıktan sonra
-   CSP'den `https://elektrikverileri-api.bahadirsgumus.workers.dev` girdisini sil.
+8. **Ancak bundan sonra** `index.html` içinde `const WORKER_URL` ve CSP
+   `connect-src` değerlerini yeni adrese çevir. İkisi BİRLİKTE değişmeli.
 9. İsteğe bağlı: zone hazırken **Security → WAF → Rate limiting rules** ile `/login` ve
    `/epias` için gerçek bir hız sınırı tanımla (ücretsiz planda 1 kural hakkı var).
 10. Eski `*.workers.dev` adresi çalışmaya devam eder; worker ayarlarından kapatılabilir.

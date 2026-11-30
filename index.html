@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.elektrikverileri.com https://elektrikverileri-api.bahadirsgumus.workers.dev; base-uri 'none'; form-action 'self'; frame-src 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.elektrikverileri.com; base-uri 'none'; form-action 'self'; frame-src 'none'; object-src 'none'">
 <style>
   /* ══════════════════════════════════════════════════════════════
      EMBER LABS teması — değerler ember-labs-branding skill'inden
@@ -409,11 +409,9 @@
 /* ═══════════ AYAR ═══════════
    Cloudflare Worker adresi — kurulumdan sonra kendi worker adresinizle değiştirin.
 
-   ÖZEL ALAN ADINA GEÇİŞ: api.elektrikverileri.com yayına girdiğinde (Cloudflare →
-   Workers → Settings → Domains & Routes → Custom domain) bu satırı
-   "https://api.elektrikverileri.com" yapmak yeterlidir; adres, yukarıdaki CSP
-   connect-src listesinde zaten tanımlı. Geçiş doğrulandıktan sonra CSP'den
-   workers.dev girdisini silin. */
+   Bu adres İKİ yerde geçer: burada ve yukarıdaki CSP connect-src listesinde.
+   Değiştirirken ikisini BİRLİKTE güncelleyin; yalnız birini değiştirmek
+   tarayıcının tüm veri isteklerini engellemesine yol açar. */
 const WORKER_URL = "https://api.elektrikverileri.com";
 // ?api= YALNIZCA yerelde servis edilen sayfada geçerlidir. Canlıda yok sayılır:
 // aksi halde ?api=... içeren bir bağlantı, girişleri başka bir adrese yönlendirebilirdi.

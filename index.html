@@ -414,7 +414,7 @@
    "https://api.elektrikverileri.com" yapmak yeterlidir; adres, yukarıdaki CSP
    connect-src listesinde zaten tanımlı. Geçiş doğrulandıktan sonra CSP'den
    workers.dev girdisini silin. */
-const WORKER_URL = "https://elektrikverileri-api.bahadirsgumus.workers.dev";
+const WORKER_URL = "https://api.elektrikverileri.com";
 // ?api= YALNIZCA yerelde servis edilen sayfada geçerlidir. Canlıda yok sayılır:
 // aksi halde ?api=... içeren bir bağlantı, girişleri başka bir adrese yönlendirebilirdi.
 const DEV_HOST = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);

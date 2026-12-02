@@ -10,7 +10,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.elektrikverileri.com; base-uri 'none'; form-action 'self'; frame-src 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self' https://cdn.jsdelivr.net https://cloud.umami.is; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.elektrikverileri.com https://cloud.umami.is https://gateway.umami.is https://api-gateway.umami.dev; base-uri 'none'; form-action 'self'; frame-src 'none'; object-src 'none'">
+<!-- Ember Labs: lets the Labs page size its frame to fit this tool -->
+<script src="https://cdn.jsdelivr.net/npm/@iframe-resizer/child@5.5.9" async></script>
+<!-- Ember Labs: cookieless usage analytics (Umami) and event tracking -->
+<script defer src="https://cloud.umami.is/script.js" data-website-id="6190ccfa-b0f2-4ed2-8b40-3faf365e9485" data-domains="ember-labs-org.github.io" data-performance="true"></script>
+<script defer src="analytics.js"></script>
 <style>
   /* ══════════════════════════════════════════════════════════════
      EMBER LABS teması — değerler ember-labs-branding skill'inden
@@ -499,6 +504,7 @@ const I18N = {
     errCreds: "E-posta ve şifre girin.",
     errDates: "Başlangıç ve bitiş tarihlerini seçin.",
     errFetch: "Veri alınamadı: {msg}",
+    errSlow: "EPİAŞ şu anda yavaş yanıt veriyor. Lütfen bir dakika sonra tekrar deneyin.",
     fetchingPlant: "{name} çekiliyor… ({i}/{n})",
     kTotal: "Toplam üretim",
     kAvg: "Ortalama saatlik",
@@ -617,6 +623,7 @@ const I18N = {
     errCreds: "Please enter your email address and password.",
     errDates: "Please choose a start and an end date.",
     errFetch: "Could not fetch the data: {msg}",
+    errSlow: "EPİAŞ is responding slowly. Please try again in a minute.",
     fetchingPlant: "Fetching {name}… ({i}/{n})",
     kTotal: "Total generation",
     kAvg: "Average hourly",
@@ -810,17 +817,43 @@ async function ensureTgt() {
   return TGT.v;
 }
 
-async function epias(path, payload, retry = true) {
+// EPİAŞ ağır yüklendiğinde Cloudflare aracıya ulaşamaz ve HTML bir hata sayfası
+// döner (522/524 vb.) — gövdesi JSON olmadığı için kullanıcı "HTTP 522" görürdü.
+// Bu durumlarda bir kez sessizce tekrar denenir; ikincisi de düşerse anlaşılır bir
+// mesaj verilir. Aracının kendi JSON hataları (401/403/429/503) buraya girmez.
+const GATEWAY_ERRORS = new Set([502, 504, 522, 523, 524]);
+const RETRY_WAIT_MS = 1500;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function slowError() {
+  const e = new Error(t("errSlow"));
+  e.i18nKey = "errSlow";
+  return e;
+}
+
+async function epias(path, payload, retry = true, gwRetry = true) {
   const headers = { "Content-Type": "application/json" };
   if (MODE !== "shared") headers["X-TGT"] = await ensureTgt();
-  const r = await fetch(API + "/epias", {
-    method: "POST",
-    headers,
-    body: JSON.stringify({ path, payload }),
-  });
+  let r;
+  try {
+    r = await fetch(API + "/epias", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ path, payload }),
+    });
+  } catch (netErr) {
+    // Bağlantı koptu / zaman aşımı — tarayıcı hiç yanıt alamadı.
+    if (!gwRetry) throw slowError();
+    await sleep(RETRY_WAIT_MS);
+    return epias(path, payload, retry, false);
+  }
+  if (GATEWAY_ERRORS.has(r.status)) {
+    if (!gwRetry) throw slowError();
+    await sleep(RETRY_WAIT_MS);
+    return epias(path, payload, retry, false);
+  }
   if ((r.status === 401 || r.status === 403) && retry && MODE !== "shared" && CREDS) {
     TGT = { v: null, ts: 0 };
-    return epias(path, payload, false);
+    return epias(path, payload, false, gwRetry);
   }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {
@@ -1161,7 +1194,7 @@ $("fetchBtn").onclick = async () => {
     updateStats();
     loadYearlyCf();
   } catch (e) {
-    setError("errFetch", e.message);
+    setError(e.i18nKey || "errFetch", e.message);
   } finally {
     btn.disabled = false;
     btn.textContent = t("btnFetch");
@@ -1572,7 +1605,7 @@ async function init() {
     setStatus("stPlantsLoaded", {n: fmt(state.plants.length)});
   } catch (e) {
     setStatus(null);
-    setError("errInit", e.message);
+    setError(e.i18nKey || "errInit", e.message);
   }
 }
 async function loadMode() {

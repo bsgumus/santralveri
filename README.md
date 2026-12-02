@@ -14,7 +14,8 @@ charts, capacity factors and Excel/CSV downloads. A single-page, open-source too
 **In short:** you don't need an account and you don't enter any credentials. The site asks a
 small relay server for the data, the relay fetches it from the EPİAŞ Transparency Platform using
 a single account held by Ember, and the numbers come back to your browser. No cookies, no
-analytics, no third-party services, and nothing about you is stored anywhere.
+sign-in, and nothing about you is stored anywhere. Usage analytics are **switched off on this
+site**; point 5 under *Verify* lists the three externally hosted files the page does load.
 
 | Data | Where it lives | For how long |
 |---|---|---|
@@ -117,15 +118,32 @@ by itself, and it is used for nothing else.
 1. **All source code is here.** The site is a single file ([`index.html`](index.html)); the
    relay is 122 lines ([`worker.js`](worker.js)). No build step, no dependencies, nothing hidden.
 2. **Watch the network traffic.** Press `F12` → **Network**. You will see every request the page
-   makes: `licenses.json` (served from this site itself) plus `/mode` and `/epias` on the relay.
-   **No request goes anywhere else.**
+   makes: `licenses.json` (served from this site itself), `/mode` and `/epias` on the relay, and
+   the three third-party files listed in point 5. **Nothing else leaves your browser.**
 3. **Inspect the storage.** `F12` → **Application** → **Local Storage**: you will find only the
    four keys listed above — no email, no password.
 4. **The browser already enforces it.** The page ships a Content Security Policy whose
-   `connect-src` permits only our own origin and the relay. Even if the code had a flaw, data
-   **technically could not be sent** to any other address.
-5. **No third-party code.** Not a single external script, font or stylesheet is loaded. No ad
-   network, no Google Analytics, no pixels, no beacons, no error-reporting service.
+   `connect-src` permits only our own origin, the relay and Umami's endpoints — and Umami is
+   switched off on this domain, so in practice the data goes to our own origin and the relay.
+   Any other address is **technically unreachable**, even if the code had a flaw.
+5. **Third-party files — and what they can and cannot see.** Three files on the page are not
+   hosted here:
+   - the **Poppins** typeface from Google Fonts (`fonts.googleapis.com`, `fonts.gstatic.com`),
+     used by the Ember Labs design;
+   - **`@iframe-resizer/child`** from jsDelivr, which lets the Ember Labs page size the frame
+     this tool sits in;
+   - **Umami's** analytics script from `cloud.umami.is`.
+
+   Those servers see what any server hosting a file sees: your IP address, your browser's user
+   agent and the address of the page that asked for the file. They are not sent anything else.
+
+   **Umami records nothing on this site.** Its tag carries
+   `data-domains="ember-labs-org.github.io"`, so on `elektrikverileri.com` the tracker is
+   inactive — we checked by calling its `track()` function in the browser and watching the
+   network: **zero** requests left the page. The analytics belong to the copy of this tool
+   published on Ember Labs. There is still no ad network, no Google Analytics, no pixels and no
+   error-reporting service, and the tracking code itself
+   ([`analytics.js`](analytics.js)) only reads which buttons you press — never what you type.
 6. **Self-host it.** You are free to clone this repository and run it on your own domain with
    your own relay; setup steps are in [`KURULUM.md`](KURULUM.md) (in Turkish). A local stand-in
    for the relay is included for development ([`yerel-test-proxy.py`](yerel-test-proxy.py)).
@@ -202,8 +220,9 @@ kapasite faktörü ve Excel/CSV indirme. Tek sayfalık, açık kaynak bir araç.
 
 **Özet:** Hesaba ihtiyacınız yok, hiçbir kimlik bilgisi girmiyorsunuz. Site veriyi küçük bir
 aracı sunucudan istiyor; aracı sunucu EPİAŞ Şeffaflık Platformu'ndan Ember'a ait tek bir hesapla
-çekip tarayıcınıza dönüyor. Çerez yok, analitik yok, üçüncü taraf servis yok ve hakkınızda
-hiçbir şey hiçbir yerde saklanmıyor.
+çekip tarayıcınıza dönüyor. Çerez yok, giriş yok ve hakkınızda hiçbir şey hiçbir yerde
+saklanmıyor. Kullanım analitiği **bu sitede kapalı**; sayfanın dışarıdan yüklediği üç dosya
+*Doğrulayın* bölümünün 5. maddesinde tek tek sayılıyor.
 
 | Veri | Nerede | Ne kadar süreyle |
 |---|---|---|
@@ -299,15 +318,33 @@ Bu iddiaları kendiniz denetleyebilirsiniz:
    aracı sunucu 122 satır ([`worker.js`](worker.js)). Derleme adımı, paket bağımlılığı,
    gizli kod yok.
 2. **Ağ trafiğini izleyin.** Tarayıcıda `F12` → **Network** sekmesi. Sayfanın yaptığı tüm
-   istekler görünür: `licenses.json` (sitenin kendi dosyası) ve aracı sunucuya giden `/mode`
-   ile `/epias`. **Başka hiçbir adrese istek gitmez.**
+   istekler görünür: `licenses.json` (sitenin kendi dosyası), aracı sunucuya giden `/mode` ile
+   `/epias`, ve 5. maddedeki üç dış dosya. **Tarayıcınızdan başka hiçbir yere bir şey gitmez.**
 3. **Depolamayı görün.** `F12` → **Application** → **Local Storage**: yukarıdaki dört anahtar
    dışında bir şey bulamazsınız; e-posta/şifre orada yoktur.
 4. **Tarayıcı zaten engelliyor.** Sayfada bir Content Security Policy (CSP) tanımlı:
-   `connect-src` yalnızca kendi sunucumuza ve aracı sunucuya izin verir. Yani kodda bir açık
-   olsa bile, veriler **başka bir adrese teknik olarak gönderilemez**.
-5. **Üçüncü taraf kod yok.** Sayfada dışarıdan yüklenen tek bir script, font veya stil dosyası
-   yoktur; reklam ağı, Google Analytics, piksel, beacon, hata izleme servisi yoktur.
+   `connect-src` yalnızca kendi sunucumuza, aracı sunucuya ve Umami'nin adreslerine izin verir —
+   Umami bu alan adında kapalı olduğu için pratikte veri yalnızca kendi sunucumuza ve aracıya
+   gider. Bunların dışındaki her adres, kodda bir açık olsa bile **teknik olarak erişilemez**.
+5. **Dışarıdan yüklenen dosyalar — ne görebilirler, ne göremezler.** Sayfadaki üç dosya bu
+   sitede barındırılmıyor:
+   - Ember Labs tasarımının kullandığı **Poppins** yazı tipi (`fonts.googleapis.com`,
+     `fonts.gstatic.com`);
+   - Ember Labs sayfasının bu aracı içine aldığı çerçeveyi boyutlandırmasını sağlayan jsDelivr
+     üzerindeki **`@iframe-resizer/child`**;
+   - `cloud.umami.is` adresindeki **Umami** analitik betiği.
+
+   Bu sunucular, bir dosyayı barındıran her sunucunun gördüğünü görür: IP adresinizi,
+   tarayıcınızın kimliğini ve dosyayı isteyen sayfanın adresini. Bunun dışında hiçbir şey
+   gönderilmez.
+
+   **Umami bu sitede hiçbir şey kaydetmiyor.** Etiketinde
+   `data-domains="ember-labs-org.github.io"` yazıyor; dolayısıyla `elektrikverileri.com`
+   üzerinde takip devre dışı. Tarayıcıda `track()` fonksiyonunu elle çağırıp ağı izleyerek
+   doğruladık: **sıfır** istek çıktı. Analitik, bu aracın Ember Labs'te yayımlanan kopyası için
+   var. Reklam ağı, Google Analytics, piksel ve hata izleme servisi yine yok; takip kodunun
+   kendisi ([`analytics.js`](analytics.js)) yalnızca hangi düğmeye bastığınızı okur — ne
+   yazdığınızı asla.
 6. **Kendiniz barındırın.** İsterseniz bu depoyu kopyalayıp kendi alan adınızda ve kendi
    aracı sunucunuzla çalıştırabilirsiniz; kurulum adımları [`KURULUM.md`](KURULUM.md) dosyasında.
    Geliştirme için aracı sunucunun yerel bir taklidi de depoda

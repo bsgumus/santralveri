@@ -197,6 +197,22 @@ non-commercial tool.
 Capacity figures come from the EPDK licence list. This is **not an official EPİAŞ/EPDK website**.
 The generation figures shown are "real-time generation" data and are not the basis for settlement.
 
+### Rights
+
+Both sources are published by public bodies for public use, and both are cited in the tool.
+
+- **EPİAŞ** states in the notice above that its content and data may be reproduced and used
+  provided the source is cited. The tool cites EPİAŞ on every screen and in every export.
+  Generation figures are fetched live for the plants and dates the visitor picks; they are not
+  redistributed here as a dataset.
+- **EPDK** publishes the electricity market licence register as a
+  [public query service](https://lisans.epdk.gov.tr/epvys-web/faces/pages/lisans/elektrikUretim/elektrikUretimOzetSorgula.xhtml)
+  — no account, no sign-in, an Excel export open to anyone. `licenses.json` is derived from that
+  export, filtered to licences in force, and keeps only facility name and capacity. EPDK is cited
+  wherever a capacity factor appears.
+
+The [methodology page](methodology.html) carries the same statement for visitors.
+
 ---
 
 ## Files in this repository
@@ -397,6 +413,23 @@ izni vermiştir.
 Kapasite bilgileri EPDK lisans listesinden alınmıştır. Bu site **resmî bir EPİAŞ/EPDK sitesi
 değildir**. Gösterilen üretim verisi "gerçek zamanlı üretim" verisidir; uzlaştırmaya esas
 değildir.
+
+### Kullanım hakları
+
+Her iki kaynak da kamu kurumları tarafından kamunun kullanımına açık biçimde yayımlanıyor ve
+ikisi de araçta kaynak gösteriliyor.
+
+- **EPİAŞ**, yukarıdaki bildiriminde içerik ve verilerin kaynak gösterilmek suretiyle
+  çoğaltılabileceğini ve kullanılabileceğini belirtiyor. Araç, EPİAŞ'ı her ekranda ve her dışa
+  aktarmada kaynak gösteriyor. Üretim rakamları ziyaretçinin seçtiği santral ve tarihler için
+  canlı çekiliyor; burada veri kümesi olarak yeniden dağıtılmıyor.
+- **EPDK**, elektrik piyasası lisans kaydını
+  [kamuya açık bir sorgu hizmeti](https://lisans.epdk.gov.tr/epvys-web/faces/pages/lisans/elektrikUretim/elektrikUretimOzetSorgula.xhtml)
+  olarak yayımlıyor: hesap yok, giriş yok, Excel çıktısı herkese açık. `licenses.json` bu
+  çıktıdan türetildi, yürürlükteki lisanslara göre süzüldü ve yalnızca tesis adı ile kapasiteyi
+  tutuyor. Kapasite faktörünün geçtiği her yerde EPDK kaynak gösteriliyor.
+
+Aynı açıklama ziyaretçiler için [yöntem sayfasında](methodology.html) da yer alıyor.
 
 ## Depodaki dosyalar
 

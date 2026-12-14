@@ -263,6 +263,7 @@
   .cfbar i { display: block; height: 100%; background: var(--el-yellow); }
   footer { color: var(--el-muted); font-size: 13px; margin-top: 28px; text-align: center; }
   .methodline { margin-bottom: 10px; }
+  .aiuse { margin-top: 8px; max-width: 860px; margin-left: auto; margin-right: auto; font-size: 12px; }
   .methodline a { color: var(--el-yellow); text-decoration: underline; text-underline-offset: 2px; }
   @media (max-width: 640px) { .dl { margin-left: 0; } .wrap { padding: 20px 16px 48px; } }
 </style>
@@ -403,6 +404,9 @@
       rel="noopener" data-i18n="methodLink">Yöntem ve kaynaklar</a></div>
     <span class="brandline" data-i18n-html="footerLine">elektrikverileri.com · Veri: EPİAŞ Şeffaflık Platformu · Kapasite: EPDK lisans listesi ·
       Bu site resmî bir EPİAŞ/EPDK sitesi değildir.</span>
+    <div class="aiuse" data-i18n="aiUse">Yapay zekâ kullanımı: Site ve aracı sunucu yapay zekâ
+      desteğiyle yazıldı. Veri kaynakları, yöntem ve yayımlanan rakamlar yazar tarafından seçildi
+      ve denetlendi.</div>
     <div class="disclaimer" style="margin-top:10px; max-width:860px; margin-left:auto; margin-right:auto;" data-i18n="disclaimer">
       VERİ: EPİAŞ ŞEFFAFLIK PLATFORMU | Burada sunulan tüm görsel, grafik ve veriler
       bilgilendirme amaçlı olup söz konusu verilerden kaynaklanabilecek kayıp ve zararlardan
@@ -476,6 +480,7 @@ const I18N = {
       "Gizlilik: bilgileriniz yalnızca giriş anında EPİAŞ'a iletilir; bu sitede ve aracı " +
       "sunucuda <b>saklanmaz, loglanmaz</b>. Oturum anahtarı yalnızca bu sekmede tutulur.",
     methodLink: "Yöntem ve kaynaklar",
+    aiUse: "Yapay zekâ kullanımı: Site ve aracı sunucu yapay zekâ desteğiyle yazıldı. Veri kaynakları, yöntem ve yayımlanan rakamlar yazar tarafından seçildi ve denetlendi.",
     disclaimer: "VERİ: EPİAŞ ŞEFFAFLIK PLATFORMU | Burada sunulan tüm görsel, grafik ve veriler " +
       "bilgilendirme amaçlı olup söz konusu verilerden kaynaklanabilecek kayıp ve zararlardan " +
       "dolayı Enerji Piyasaları İşletme A.Ş. veya https://elektrikverileri.com hukuken " +
@@ -597,6 +602,7 @@ const I18N = {
       "Privacy: your details are passed to EPİAŞ at the moment you sign in and nowhere else; they are " +
       "<b>never stored or logged</b> by this site or by the relay server. The session key is held in this browser tab alone.",
     methodLink: "Methodology and sources",
+    aiUse: "AI use: The site and the relay were written with AI assistance. The data sources, the method and the published figures were chosen and checked by the author.",
     disclaimer: "DATA: EPİAŞ TRANSPARENCY PLATFORM | All visuals, charts and data presented here are for " +
       "information purposes only. Neither Enerji Piyasaları İşletme A.Ş. nor https://elektrikverileri.com " +
       "accepts any legal liability for any loss or damage that may arise from the said data. All content " +

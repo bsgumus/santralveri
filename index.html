@@ -262,6 +262,9 @@
   }
   .cfbar i { display: block; height: 100%; background: var(--el-yellow); }
   footer { color: var(--el-muted); font-size: 13px; margin-top: 28px; text-align: center; }
+  .methodline { margin-bottom: 10px; }
+  .aiuse { margin-top: 8px; max-width: 860px; margin-left: auto; margin-right: auto; font-size: 12px; }
+  .methodline a { color: var(--el-yellow); text-decoration: underline; text-underline-offset: 2px; }
   @media (max-width: 640px) { .dl { margin-left: 0; } .wrap { padding: 20px 16px 48px; } }
 </style>
 </head>
@@ -397,8 +400,13 @@
   </div>
 
   <footer>
+    <div class="methodline"><a id="methodLink" href="methodology.html" target="_blank"
+      rel="noopener" data-i18n="methodLink">Yöntem ve kaynaklar</a></div>
     <span class="brandline" data-i18n-html="footerLine">elektrikverileri.com · Veri: EPİAŞ Şeffaflık Platformu · Kapasite: EPDK lisans listesi ·
       Bu site resmî bir EPİAŞ/EPDK sitesi değildir.</span>
+    <div class="aiuse" data-i18n="aiUse">Yapay zekâ kullanımı: Site ve aracı sunucu yapay zekâ
+      desteğiyle yazıldı. Veri kaynakları, yöntem ve yayımlanan rakamlar yazar tarafından seçildi
+      ve denetlendi.</div>
     <div class="disclaimer" style="margin-top:10px; max-width:860px; margin-left:auto; margin-right:auto;" data-i18n="disclaimer">
       VERİ: EPİAŞ ŞEFFAFLIK PLATFORMU | Burada sunulan tüm görsel, grafik ve veriler
       bilgilendirme amaçlı olup söz konusu verilerden kaynaklanabilecek kayıp ve zararlardan
@@ -471,6 +479,8 @@ const I18N = {
       'adresinden ücretsiz açabilirsiniz.<br><br>' +
       "Gizlilik: bilgileriniz yalnızca giriş anında EPİAŞ'a iletilir; bu sitede ve aracı " +
       "sunucuda <b>saklanmaz, loglanmaz</b>. Oturum anahtarı yalnızca bu sekmede tutulur.",
+    methodLink: "Yöntem ve kaynaklar",
+    aiUse: "Yapay zekâ kullanımı: Site ve aracı sunucu yapay zekâ desteğiyle yazıldı. Veri kaynakları, yöntem ve yayımlanan rakamlar yazar tarafından seçildi ve denetlendi.",
     disclaimer: "VERİ: EPİAŞ ŞEFFAFLIK PLATFORMU | Burada sunulan tüm görsel, grafik ve veriler " +
       "bilgilendirme amaçlı olup söz konusu verilerden kaynaklanabilecek kayıp ve zararlardan " +
       "dolayı Enerji Piyasaları İşletme A.Ş. veya https://elektrikverileri.com hukuken " +
@@ -504,6 +514,7 @@ const I18N = {
     errCreds: "E-posta ve şifre girin.",
     errDates: "Başlangıç ve bitiş tarihlerini seçin.",
     errFetch: "Veri alınamadı: {msg}",
+    errSlow: "EPİAŞ şu anda yavaş yanıt veriyor. Lütfen bir dakika sonra tekrar deneyin.",
     fetchingPlant: "{name} çekiliyor… ({i}/{n})",
     kTotal: "Toplam üretim",
     kAvg: "Ortalama saatlik",
@@ -590,6 +601,8 @@ const I18N = {
       'you can register free of charge at <a href="https://kayit.epias.com.tr" target="_blank" rel="noopener">kayit.epias.com.tr</a>.<br><br>' +
       "Privacy: your details are passed to EPİAŞ at the moment you sign in and nowhere else; they are " +
       "<b>never stored or logged</b> by this site or by the relay server. The session key is held in this browser tab alone.",
+    methodLink: "Methodology and sources",
+    aiUse: "AI use: The site and the relay were written with AI assistance. The data sources, the method and the published figures were chosen and checked by the author.",
     disclaimer: "DATA: EPİAŞ TRANSPARENCY PLATFORM | All visuals, charts and data presented here are for " +
       "information purposes only. Neither Enerji Piyasaları İşletme A.Ş. nor https://elektrikverileri.com " +
       "accepts any legal liability for any loss or damage that may arise from the said data. All content " +
@@ -622,6 +635,7 @@ const I18N = {
     errCreds: "Please enter your email address and password.",
     errDates: "Please choose a start and an end date.",
     errFetch: "Could not fetch the data: {msg}",
+    errSlow: "EPİAŞ is responding slowly. Please try again in a minute.",
     fetchingPlant: "Fetching {name}… ({i}/{n})",
     kTotal: "Total generation",
     kAvg: "Average hourly",
@@ -752,6 +766,8 @@ function applyLang(lang) {
   document.querySelectorAll("[data-i18n-html]").forEach(el => set(el, "innerHTML", t(el.dataset.i18nHtml)));
   document.querySelectorAll("[data-i18n-ph]").forEach(el => set(el, "placeholder", t(el.dataset.i18nPh)));
   document.querySelectorAll("[data-i18n-title]").forEach(el => set(el, "title", t(el.dataset.i18nTitle)));
+  const ml = $("methodLink");
+  if (ml) set(ml, "href", "methodology.html?lang=" + LANG);
   const other = LANG === "tr" ? "EN" : "TR";
   $("langBtn").textContent = "🌐 " + other;
   $("langBtnLogin").textContent = "🌐 " + other;
@@ -815,17 +831,43 @@ async function ensureTgt() {
   return TGT.v;
 }
 
-async function epias(path, payload, retry = true) {
+// EPİAŞ ağır yüklendiğinde Cloudflare aracıya ulaşamaz ve HTML bir hata sayfası
+// döner (522/524 vb.) — gövdesi JSON olmadığı için kullanıcı "HTTP 522" görürdü.
+// Bu durumlarda bir kez sessizce tekrar denenir; ikincisi de düşerse anlaşılır bir
+// mesaj verilir. Aracının kendi JSON hataları (401/403/429/503) buraya girmez.
+const GATEWAY_ERRORS = new Set([502, 504, 522, 523, 524]);
+const RETRY_WAIT_MS = 1500;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function slowError() {
+  const e = new Error(t("errSlow"));
+  e.i18nKey = "errSlow";
+  return e;
+}
+
+async function epias(path, payload, retry = true, gwRetry = true) {
   const headers = { "Content-Type": "application/json" };
   if (MODE !== "shared") headers["X-TGT"] = await ensureTgt();
-  const r = await fetch(API + "/epias", {
-    method: "POST",
-    headers,
-    body: JSON.stringify({ path, payload }),
-  });
+  let r;
+  try {
+    r = await fetch(API + "/epias", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ path, payload }),
+    });
+  } catch (netErr) {
+    // Bağlantı koptu / zaman aşımı — tarayıcı hiç yanıt alamadı.
+    if (!gwRetry) throw slowError();
+    await sleep(RETRY_WAIT_MS);
+    return epias(path, payload, retry, false);
+  }
+  if (GATEWAY_ERRORS.has(r.status)) {
+    if (!gwRetry) throw slowError();
+    await sleep(RETRY_WAIT_MS);
+    return epias(path, payload, retry, false);
+  }
   if ((r.status === 401 || r.status === 403) && retry && MODE !== "shared" && CREDS) {
     TGT = { v: null, ts: 0 };
-    return epias(path, payload, false);
+    return epias(path, payload, false, gwRetry);
   }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {
@@ -1166,7 +1208,7 @@ $("fetchBtn").onclick = async () => {
     updateStats();
     loadYearlyCf();
   } catch (e) {
-    setError("errFetch", e.message);
+    setError(e.i18nKey || "errFetch", e.message);
   } finally {
     btn.disabled = false;
     btn.textContent = t("btnFetch");
@@ -1577,7 +1619,7 @@ async function init() {
     setStatus("stPlantsLoaded", {n: fmt(state.plants.length)});
   } catch (e) {
     setStatus(null);
-    setError("errInit", e.message);
+    setError(e.i18nKey || "errInit", e.message);
   }
 }
 async function loadMode() {

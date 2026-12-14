@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Methodology — Power Plant Generation</title>
+<meta name="description" content="How the capacity factor is calculated and how the capacity table is built from the EPDK licence list.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'">
+<style>
+  :root {
+    color-scheme: dark;
+    --el-navy:   #192238;
+    --el-canvas: #414F6F;
+    --el-white:  #FFFFFF;
+    --el-yellow: #FFC400;
+    --el-green:  #13CE74;
+    --el-muted:  #B0B7C6;
+    --el-divider: rgba(255,255,255,0.12);
+    --el-wash-08: rgba(255,255,255,0.08);
+    --el-font: 'Poppins', system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; border-radius: 0 !important; }
+  body {
+    margin: 0; background: var(--el-canvas); color: var(--el-white);
+    font-family: var(--el-font); font-size: 15px; line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 820px; margin: 0 auto; padding: 32px 24px 64px; }
+  header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
+  h1 { font-size: 26px; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--el-muted); font-size: 14px; margin: 0 0 28px; }
+  h2 {
+    font-size: 18px; font-weight: 600; margin: 36px 0 12px;
+    padding-bottom: 8px; border-bottom: 1px solid var(--el-divider);
+  }
+  h3 { font-size: 15px; font-weight: 600; margin: 24px 0 8px; color: var(--el-yellow); }
+  p { margin: 0 0 14px; }
+  ul { margin: 0 0 14px; padding-left: 20px; }
+  li { margin-bottom: 7px; }
+  a { color: var(--el-yellow); text-decoration: underline; text-underline-offset: 2px; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px;
+    background: var(--el-wash-08); padding: 1px 5px;
+  }
+  .formula {
+    background: var(--el-navy); border-left: 3px solid var(--el-green);
+    padding: 16px 18px; margin: 0 0 18px; font-size: 15px;
+  }
+  .formula b { color: var(--el-green); font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 18px; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--el-divider); vertical-align: top; }
+  th { color: var(--el-muted); font-weight: 600; font-size: 13px; }
+  .card { background: var(--el-navy); padding: 18px 20px; margin: 0 0 18px; }
+  .card p:last-child, .card ul:last-child { margin-bottom: 0; }
+  .muted { color: var(--el-muted); }
+  .small { font-size: 13px; }
+  button.lang {
+    background: transparent; color: var(--el-white); border: 1px solid var(--el-divider);
+    font-family: var(--el-font); font-size: 13px; padding: 7px 13px; cursor: pointer; flex: none;
+  }
+  button.lang:hover { background: var(--el-wash-08); }
+  footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--el-divider); color: var(--el-muted); font-size: 12.5px; }
+  [lang-block] { display: none; }
+  html[data-lang="en"] [lang-block="en"], html[data-lang="tr"] [lang-block="tr"] { display: block; }
+  @media (max-width: 640px) { .wrap { padding: 24px 16px 48px; } h1 { font-size: 22px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ══════════════════ ENGLISH ══════════════════ -->
+<div lang-block="en">
+  <header>
+    <div>
+      <h1>Methodology</h1>
+      <p class="sub">How the capacity factor is calculated, and how the capacity table is built
+        from the EPDK licence list.</p>
+    </div>
+    <button class="lang" onclick="setLang('tr')">Türkçe</button>
+  </header>
+
+  <h2>What the figures are</h2>
+  <p>Generation comes from the <b>EPİAŞ Transparency Platform</b>, from the
+    <code>realtime-generation</code> dataset: one record per hour, per power plant, in MWh,
+    broken down by fuel. Türkiye time (UTC+3) is used throughout.</p>
+  <p>Plant-level generation is published with a delay: the most recent day available is
+    <b>yesterday</b>. A range that ends today returns nothing for today.</p>
+  <p>These are real-time generation figures. They are not the settlement figures, and they can
+    differ from them.</p>
+
+  <h2>Capacity factor</h2>
+  <div class="formula">
+    <b>Capacity factor</b> = generation in the period ÷ (capacity in operation × hours in the period)
+  </div>
+  <table>
+    <tr><th style="width:34%">Term</th><th>Where it comes from</th></tr>
+    <tr><td>Generation</td><td>The sum of the hourly MWh returned for the selected range.</td></tr>
+    <tr><td>Capacity in operation</td><td>MWe from the EPDK licence list — see the next section.</td></tr>
+    <tr><td>Hours in the period</td><td>Whole hours from 00:00 on the start date to 23:59:59 on the end
+      date, in Türkiye time. Not the number of records returned.</td></tr>
+  </table>
+
+  <h3>The annual table</h3>
+  <p>The table under the chart runs from 2020 to the current year. A complete year counts 8,760
+    hours, a leap year 8,784. The current year is counted from 1 January to yesterday and is
+    marked with an asterisk, so its figure is a year-to-date capacity factor, not a full-year one.</p>
+
+  <h3>When several plants are selected</h3>
+  <p>Generation is summed across the selected plants. Capacity is summed <b>per licence</b>: when
+    two plants resolve to the same EPDK licence, that licence's capacity is counted once. This is
+    why selecting KARAPINAR YEKA-1 GES together with KARAPINAR YEKA-1 MEKE GES does not double
+    the denominator — the licence covers both.</p>
+
+  <h3>Why a capacity factor can look wrong</h3>
+  <ul>
+    <li><b>The licence list is current, the generation is historic.</b> Capacity is read as it
+      stands today and applied to every year in the table. A plant that was expanded in 2023 is
+      measured against today's larger capacity for 2020 as well, so its early years look too low.</li>
+    <li><b>Hours with no record count as zero generation.</b> The denominator is the calendar
+      span, so a gap in the published data pulls the capacity factor down.</li>
+    <li><b>Over 100% is possible.</b> If a plant generates above the capacity recorded in its
+      licence — commonly because the licence has not been updated after an expansion — the ratio
+      goes above 100%.</li>
+    <li><b>No match, no figure.</b> If the plant's name cannot be matched to a licence, the tile
+      shows a dash and says so rather than guessing a capacity.</li>
+  </ul>
+
+  <h2>The capacity table, from the EPDK licence list</h2>
+  <p>Capacities come from EPDK's electricity generation licence list (<code>Lisanslar.xls</code>),
+    read once and converted into <code>licenses.json</code>, which ships with the site. It holds
+    <b>1,625 facilities</b>, each with a name, a capacity and a licence status.</p>
+  <table>
+    <tr><th style="width:34%">Column</th><th>Used as</th></tr>
+    <tr><td>J — Tesis Adı</td><td>Facility name, matched against the EPİAŞ plant name.</td></tr>
+    <tr><td>D — licence status</td><td>Kept as a flag that adds a small bonus when matching. The
+      published file holds licences in force, so in practice the bonus separates nothing.</td></tr>
+    <tr><td>S — İşletmedeki Kapasite (MWe)</td><td>Capacity in operation. This is the capacity
+      actually in service, so units still under construction are excluded.</td></tr>
+  </table>
+  <p>A facility's units appear in the file as continuation rows with an empty name column. Those
+    rows belong to the facility above them, so their column S values are <b>summed</b> into it.
+    Reading only the first row of each facility would understate multi-unit plants.</p>
+
+  <h3>Matching plant names to licences</h3>
+  <p>EPİAŞ and EPDK name the same plant differently, so the match is made on tokens rather than
+    on the whole string:</p>
+  <ul>
+    <li>Names are lower-cased with Turkish rules and the Turkish letters are folded
+      (ç→c, ğ→g, ı→i, ö→o, ş→s, ü→u), then split into letter and digit tokens. Roman numerals
+      I–X become 1–10, so "YEKA-1" and "YEKA I" meet.</li>
+    <li>Generic words are ignored when scoring: plant-type abbreviations (TES, HES, RES, GES, JES,
+      BES), words such as santral, enerji, elektrik, üretim, kombine, çevrim, and company suffixes
+      (A.Ş., Ltd., Şti.). What is left is the distinctive part of the name.</li>
+    <li>Those same words also tell the tool what kind of plant it is. A candidate of a
+      contradictory kind is discarded outright — a wind plant never matches a biomass licence.
+      The thermal kinds (TES, gas, coal) are allowed to match each other, because the two
+      registries label them inconsistently.</li>
+    <li>Each remaining candidate is scored: distinctive tokens matched count ten each, any matched
+      token two, and how much of the licence name the query covers counts as well. A long licence
+      name is penalised slightly, so a short exact name beats a long one that merely contains the
+      words. The highest score wins; if nothing matches at all, no capacity factor is shown.</li>
+  </ul>
+  <p>The licence list is a snapshot taken by hand, so a plant licensed very recently may not be in
+    it yet. The file is regenerated when a new list is published.</p>
+
+  <h2>The other figures</h2>
+  <table>
+    <tr><th style="width:34%">Tile</th><th>How it is calculated</th></tr>
+    <tr><td>Total generation</td><td>Sum of the hourly values; shown in GWh above 10,000 MWh.</td></tr>
+    <tr><td>Average hourly</td><td>Total ÷ <b>number of records returned</b>, not ÷ calendar hours.
+      Unlike the capacity factor, a gap in the data does not pull this down.</td></tr>
+    <tr><td>Highest / lowest hour</td><td>The largest and smallest hourly value in the range, with
+      the hour they fall in.</td></tr>
+    <tr><td>Records</td><td>How many hourly records came back. The sub-label compares that with the
+      calendar hours of the range, which is how you spot a gap.</td></tr>
+    <tr><td>Zero-output hours</td><td>Records whose total is zero or below, as a share of records
+      returned. Values below zero occur when a plant consumes from the grid, such as a pumped
+      storage plant while pumping.</td></tr>
+    <tr><td>Share of Türkiye's generation</td><td>Measured against a fixed assumption of
+      <b>354 TWh a year</b>, pro-rated to the hours selected (354 TWh × hours ÷ 8,760). It is an
+      order-of-magnitude comparison, not a measured share, and the constant has to be revised as
+      national generation changes.</td></tr>
+  </table>
+
+  <h2>Data sources and rights</h2>
+  <table>
+    <tr><th style="width:26%">Source</th><th>What it gives, and on what basis it is used</th></tr>
+    <tr><td><b>EPİAŞ</b> Transparency Platform</td><td>Hourly generation per plant. EPİAŞ's own
+      notice — reproduced at the foot of this page and of the tool — states that the content and
+      data presented may be reproduced and used provided the source is cited. EPİAŞ is cited on
+      every screen and in every export. Queries run through Ember's own EPİAŞ account; figures are
+      read live on request and are not redistributed as a dataset.
+      <a href="https://seffaflik.epias.com.tr/">seffaflik.epias.com.tr</a></td></tr>
+    <tr><td><b>EPDK</b> licence register</td><td>Capacity in operation per facility. EPDK publishes
+      the electricity market licence register as a public query service: no account, no sign-in,
+      and an Excel export open to anyone. The export used here was taken with the status filter set
+      to licences in force. What ships with the tool is a derived file — facility name and capacity
+      only — and EPDK is cited wherever a capacity factor appears.
+      <a href="https://lisans.epdk.gov.tr/epvys-web/faces/pages/lisans/elektrikUretim/elektrikUretimOzetSorgula.xhtml">lisans.epdk.gov.tr</a></td></tr>
+  </table>
+  <p class="small muted">Both sources are published by public bodies for public use, and both are
+    cited in the tool. Neither is republished here as a bulk dataset: the generation figures are
+    fetched live for the plants and dates you choose, and the capacity file carries only the two
+    fields the capacity factor needs.</p>
+
+  <h2>Disclosure of AI use</h2>
+  <div class="card">
+    <p>The site and the relay were written with AI assistance. The data sources, the method and the
+      published figures were chosen and checked by the author.</p>
+    <p class="small muted">As per Ember's AI use policy, responsibility for the quality and accuracy
+      of the output lies with the author.</p>
+  </div>
+
+  <footer>
+    DATA: EPİAŞ TRANSPARENCY PLATFORM | All visuals, charts and data presented here are for
+    information purposes only. Neither Enerji Piyasaları İşletme A.Ş. nor
+    https://elektrikverileri.com accepts any legal liability for any loss or damage that may arise
+    from the said data. All content and data presented may be reproduced and used provided that the
+    source is cited.<br><br>
+    Capacity figures come from the EPDK licence list. This is not an official EPİAŞ/EPDK website.
+    <a href="index.html">Back to the tool</a> ·
+    <a href="https://github.com/bsgumus/santralveri">Source code</a>
+  </footer>
+</div>
+
+<!-- ══════════════════ TÜRKÇE ══════════════════ -->
+<div lang-block="tr">
+  <header>
+    <div>
+      <h1>Yöntem</h1>
+      <p class="sub">Kapasite faktörü nasıl hesaplanıyor ve kapasite tablosu EPDK lisans
+        listesinden nasıl kuruluyor?</p>
+    </div>
+    <button class="lang" onclick="setLang('en')">English</button>
+  </header>
+
+  <h2>Rakamlar ne</h2>
+  <p>Üretim verisi <b>EPİAŞ Şeffaflık Platformu</b>'ndan, <code>realtime-generation</code>
+    veri kümesinden geliyor: santral başına saatlik, MWh cinsinden, yakıt kırılımlı. Her yerde
+    Türkiye saati (UTC+3) kullanılıyor.</p>
+  <p>Santral bazlı üretim gecikmeli yayımlanıyor: erişilebilen en son gün <b>dün</b>. Bugünü
+    kapsayan bir aralık, bugün için veri döndürmez.</p>
+  <p>Bu rakamlar gerçek zamanlı üretim verisidir; uzlaştırmaya esas veriler değildir ve onlardan
+    farklı olabilir.</p>
+
+  <h2>Kapasite faktörü</h2>
+  <div class="formula">
+    <b>Kapasite faktörü</b> = dönemdeki üretim ÷ (işletmedeki kapasite × dönemdeki saat sayısı)
+  </div>
+  <table>
+    <tr><th style="width:34%">Terim</th><th>Nereden geliyor</th></tr>
+    <tr><td>Üretim</td><td>Seçilen aralıkta dönen saatlik MWh değerlerinin toplamı.</td></tr>
+    <tr><td>İşletmedeki kapasite</td><td>EPDK lisans listesinden MWe — bir sonraki bölüme bakın.</td></tr>
+    <tr><td>Dönemdeki saat sayısı</td><td>Başlangıç gününün 00:00'ından bitiş gününün 23:59:59'una
+      kadar geçen tam saat sayısı (Türkiye saati). Dönen kayıt sayısı değil.</td></tr>
+  </table>
+
+  <h3>Yıllık tablo</h3>
+  <p>Grafiğin altındaki tablo 2020'den içinde bulunulan yıla kadar uzanır. Tam bir yıl 8.760 saat,
+    artık yıl 8.784 saat sayılır. İçinde bulunulan yıl 1 Ocak'tan düne kadar hesaplanır ve yıldız
+    işaretiyle gösterilir; yani o satır yıl sonu değil, yıl içi bir kapasite faktörüdür.</p>
+
+  <h3>Birden fazla santral seçilince</h3>
+  <p>Üretim, seçilen santraller boyunca toplanır. Kapasite ise <b>lisans başına</b> toplanır: iki
+    santral aynı EPDK lisansına düşüyorsa o lisansın kapasitesi bir kez sayılır. KARAPINAR
+    YEKA-1 GES ile KARAPINAR YEKA-1 MEKE GES birlikte seçildiğinde paydanın ikiye katlanmamasının
+    sebebi budur — lisans ikisini birden kapsıyor.</p>
+
+  <h3>Kapasite faktörü neden yanlış görünebilir?</h3>
+  <ul>
+    <li><b>Lisans listesi bugünü, üretim ise geçmişi gösteriyor.</b> Kapasite bugünkü haliyle
+      okunup tablodaki her yıla uygulanır. 2023'te kapasitesi büyütülmüş bir santral, 2020 için de
+      bugünkü büyük kapasitesiyle ölçülür; bu yüzden ilk yılları olduğundan düşük çıkar.</li>
+    <li><b>Kaydı olmayan saat, sıfır üretim sayılır.</b> Payda takvim aralığı olduğu için
+      yayımlanmamış veri kapasite faktörünü aşağı çeker.</li>
+    <li><b>%100'ün üzeri mümkündür.</b> Bir santral lisansında kayıtlı kapasitenin üzerinde üretim
+      yaparsa — genelde kapasite artışı lisansa işlenmediği için — oran %100'ü aşar.</li>
+    <li><b>Eşleşme yoksa rakam da yok.</b> Santral adı bir lisansla eşleştirilemezse kutu tire
+      gösterir ve bunu söyler; kapasite tahmin edilmez.</li>
+  </ul>
+
+  <h2>Kapasite tablosu: EPDK lisans listesinden</h2>
+  <p>Kapasiteler EPDK elektrik üretim lisansı listesinden (<code>Lisanslar.xls</code>) geliyor.
+    Dosya bir kez okunup <code>licenses.json</code>'a dönüştürülüyor ve siteyle birlikte
+    dağıtılıyor. İçinde <b>1.625 tesis</b> var; her biri için ad, kapasite ve lisans durumu.</p>
+  <table>
+    <tr><th style="width:34%">Sütun</th><th>Nasıl kullanılıyor</th></tr>
+    <tr><td>J — Tesis Adı</td><td>EPİAŞ santral adıyla eşleştirilen tesis adı.</td></tr>
+    <tr><td>D — lisans durumu</td><td>Eşleştirmede küçük bir puan eklentisi sağlayan bayrak olarak
+      tutulur. Yayımlanan dosyada yürürlükteki lisanslar olduğu için bu eklenti pratikte ayrım
+      yapmaz.</td></tr>
+    <tr><td>S — İşletmedeki Kapasite (MWe)</td><td>Fiilen işletmede olan kapasite; henüz inşa
+      halindeki üniteler bunun dışındadır.</td></tr>
+  </table>
+  <p>Bir tesisin üniteleri dosyada, ad sütunu boş olan devam satırları hâlinde görünür. Bu satırlar
+    üstlerindeki tesise aittir; bu yüzden S sütunu değerleri o tesise <b>eklenerek toplanır</b>.
+    Yalnızca ilk satır okunsaydı çok üniteli santraller olduğundan küçük görünürdü.</p>
+
+  <h3>Santral adlarını lisanslarla eşleştirme</h3>
+  <p>EPİAŞ ile EPDK aynı santrali farklı adlandırıyor; bu yüzden eşleştirme metnin tamamı üzerinden
+    değil, parçalar (token) üzerinden yapılır:</p>
+  <ul>
+    <li>Adlar Türkçe kurallarına göre küçük harfe çevrilir, Türkçe harfler sadeleştirilir
+      (ç→c, ğ→g, ı→i, ö→o, ş→s, ü→u), sonra harf ve rakam parçalarına ayrılır. I–X arası Romen
+      rakamları 1–10'a çevrilir; böylece "YEKA-1" ile "YEKA I" buluşur.</li>
+    <li>Genel kelimeler puanlamada yok sayılır: santral türü kısaltmaları (TES, HES, RES, GES,
+      JES, BES), santral, enerji, elektrik, üretim, kombine, çevrim gibi kelimeler ve şirket ekleri
+      (A.Ş., Ltd., Şti.). Geriye adın ayırt edici kısmı kalır.</li>
+    <li>Aynı kelimeler santralin türünü de ele verir. Türü çelişen aday doğrudan elenir — bir
+      rüzgâr santrali hiçbir zaman biyokütle lisansıyla eşleşmez. Termik türlerin (TES, doğalgaz,
+      kömür) birbiriyle eşleşmesine izin verilir; çünkü iki kayıt bunları tutarsız etiketliyor.</li>
+    <li>Kalan her aday puanlanır: eşleşen ayırt edici parça on, eşleşen herhangi bir parça iki
+      puan; ayrıca sorgunun lisans adını ne kadar kapsadığı da sayılır. Uzun lisans adları hafifçe
+      cezalandırılır, böylece kısa ve birebir bir ad, kelimeleri içinde barındıran uzun bir adı
+      geçer. En yüksek puanlı aday kazanır; hiçbiri eşleşmezse kapasite faktörü gösterilmez.</li>
+  </ul>
+  <p>Lisans listesi elle alınmış bir anlık görüntüdür; çok yeni lisanslanmış bir santral henüz
+    içinde olmayabilir. Yeni liste yayımlandığında dosya yeniden üretilir.</p>
+
+  <h2>Diğer rakamlar</h2>
+  <table>
+    <tr><th style="width:34%">Kutu</th><th>Nasıl hesaplanıyor</th></tr>
+    <tr><td>Toplam üretim</td><td>Saatlik değerlerin toplamı; 10.000 MWh'in üzerinde GWh olarak
+      gösterilir.</td></tr>
+    <tr><td>Ortalama saatlik</td><td>Toplam ÷ <b>dönen kayıt sayısı</b>; takvim saatine bölünmez.
+      Kapasite faktörünün aksine, veri boşluğu bu değeri aşağı çekmez.</td></tr>
+    <tr><td>En yüksek / en düşük saat</td><td>Aralıktaki en büyük ve en küçük saatlik değer, denk
+      geldikleri saatle birlikte.</td></tr>
+    <tr><td>Kayıt</td><td>Kaç saatlik kayıt döndüğü. Alt etiket bunu aralığın takvim saatiyle
+      karşılaştırır; veri boşluğu buradan fark edilir.</td></tr>
+    <tr><td>Sıfır üretim saatleri</td><td>Toplamı sıfır veya altında olan kayıtların, dönen kayıtlara
+      oranı. Sıfırın altı, santralin şebekeden çektiği anlamına gelir; örneğin pompaj depolamalı bir
+      santral pompalama yaparken.</td></tr>
+    <tr><td>Türkiye üretimindeki pay</td><td>Yılda <b>354 TWh</b> sabit varsayımına göre, seçilen
+      saate oranlanarak hesaplanır (354 TWh × saat ÷ 8.760). Ölçülmüş bir pay değil, büyüklük
+      karşılaştırmasıdır; ülke üretimi değiştikçe bu sabitin güncellenmesi gerekir.</td></tr>
+  </table>
+
+  <h2>Veri kaynakları ve kullanım hakları</h2>
+  <table>
+    <tr><th style="width:26%">Kaynak</th><th>Ne sağlıyor ve hangi dayanakla kullanılıyor</th></tr>
+    <tr><td><b>EPİAŞ</b> Şeffaflık Platformu</td><td>Santral başına saatlik üretim. EPİAŞ'ın kendi
+      bildirimi — bu sayfanın ve aracın altında aynen yer alıyor — sunulan tüm içerik ve verilerin
+      <b>kaynak gösterilmek suretiyle çoğaltılabileceğini ve kullanılabileceğini</b> söylüyor.
+      EPİAŞ her ekranda ve her dışa aktarmada kaynak olarak gösteriliyor. Sorgular Ember'in kendi
+      EPİAŞ hesabı üzerinden geçiyor; rakamlar istek anında canlı okunuyor, veri kümesi olarak
+      yeniden dağıtılmıyor.
+      <a href="https://seffaflik.epias.com.tr/">seffaflik.epias.com.tr</a></td></tr>
+    <tr><td><b>EPDK</b> lisans kaydı</td><td>Tesis başına işletmedeki kapasite. EPDK, elektrik
+      piyasası lisans kaydını kamuya açık bir sorgu hizmeti olarak yayımlıyor: hesap yok, giriş
+      yok, Excel çıktısı herkese açık. Buradaki çıktı, durum filtresi yürürlükteki lisanslara
+      ayarlanarak alındı. Araçla birlikte dağıtılan dosya türetilmiş bir dosya — yalnızca tesis adı
+      ve kapasite — ve kapasite faktörünün geçtiği her yerde EPDK kaynak gösteriliyor.
+      <a href="https://lisans.epdk.gov.tr/epvys-web/faces/pages/lisans/elektrikUretim/elektrikUretimOzetSorgula.xhtml">lisans.epdk.gov.tr</a></td></tr>
+  </table>
+  <p class="small muted">Her iki kaynak da kamu kurumları tarafından kamunun kullanımına açık
+    biçimde yayımlanıyor ve ikisi de araçta kaynak gösteriliyor. Hiçbiri burada toplu veri kümesi
+    olarak yeniden yayımlanmıyor: üretim rakamları seçtiğiniz santral ve tarihler için canlı
+    çekiliyor, kapasite dosyası ise yalnızca kapasite faktörünün ihtiyaç duyduğu iki alanı
+    taşıyor.</p>
+
+  <h2>Yapay zekâ kullanımının açıklanması</h2>
+  <div class="card">
+    <p>Site ve aracı sunucu yapay zekâ desteğiyle yazıldı. Veri kaynakları, yöntem ve yayımlanan
+      rakamlar yazar tarafından seçildi ve denetlendi.</p>
+    <p class="small muted">Ember'in yapay zekâ kullanım politikası uyarınca çıktının kalitesi ve
+      doğruluğu konusundaki sorumluluk yazara aittir.</p>
+  </div>
+
+  <footer>
+    VERİ: EPİAŞ ŞEFFAFLIK PLATFORMU | Burada sunulan tüm görsel, grafik ve veriler bilgilendirme
+    amaçlı olup söz konusu verilerden kaynaklanabilecek kayıp ve zararlardan dolayı Enerji
+    Piyasaları İşletme A.Ş. veya https://elektrikverileri.com hukuken sorumluluk kabul etmez.
+    Sunulan tüm içerik ve veriler kaynak gösterilmek suretiyle çoğaltılabilir ve
+    kullanılabilir.<br><br>
+    Kapasite bilgileri EPDK lisans listesinden alınmıştır. Bu site resmî bir EPİAŞ/EPDK sitesi
+    değildir.
+    <a href="index.html">Araca dön</a> ·
+    <a href="https://github.com/bsgumus/santralveri">Kaynak kod</a>
+  </footer>
+</div>
+
+</div>
+<script>
+"use strict";
+function setLang(l) {
+  document.documentElement.setAttribute("data-lang", l);
+  document.documentElement.lang = l;
+  document.title = l === "tr" ? "Yöntem — Santral Üretim Paneli" : "Methodology — Power Plant Generation";
+  try { history.replaceState(null, "", location.pathname + "?lang=" + l); } catch (e) {}
+  try { localStorage.setItem("evLang", l); } catch (e) {}
+}
+(function () {
+  var p = new URLSearchParams(location.search).get("lang");
+  var saved = null;
+  try { saved = localStorage.getItem("evLang"); } catch (e) {}
+  var l = (p === "tr" || p === "en") ? p
+        : (saved === "tr" || saved === "en") ? saved
+        : (navigator.language || "").toLowerCase().startsWith("tr") ? "tr" : "en";
+  setLang(l);
+})();
+</script>
+</body>
+</html>
